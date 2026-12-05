@@ -87,12 +87,15 @@ async function validateAccountRole(userId) {
 
   const role = selectedRole();
   const hasStaffAccess = profile.account_role === "staff" || profile.account_role === "admin";
-  if ((role === "staff" && !hasStaffAccess) || (role === "patient" && profile.account_role !== "patient")) {
+  if (role === "staff" && !hasStaffAccess) {
     const { error: signOutError } = await supabaseClient.auth.signOut();
     if (signOutError) throw signOutError;
-    throw new Error(hasStaffAccess
-      ? "This is a hospital staff account. Select Hospital Staff to continue."
-      : "Staff access requires hospital authorization. You can sign in as a Patient / User while your request is pending.");
+    throw new Error("Your staff account is waiting for hospital administrator approval. You can sign in as Patient / User while the request is pending.");
+  }
+  if (role === "patient" && profile.account_role !== "patient") {
+    const { error: signOutError } = await supabaseClient.auth.signOut();
+    if (signOutError) throw signOutError;
+    throw new Error("This is a hospital staff account. Select Hospital Staff to continue.");
   }
 }
 
@@ -197,7 +200,15 @@ document.querySelectorAll("[data-provider]").forEach((button) => {
       if (error) throw error;
     } catch (error) {
       sessionStorage.removeItem("sajilocareOAuthRole");
-      setMessage(error.message || "Google sign-in could not be started.", "error");
+      const errorText = error.message || "";
+      const providerDisabled = button.dataset.provider === "google"
+        && /provider.*(not enabled|disabled)|unsupported provider/i.test(errorText);
+      setMessage(
+        providerDisabled
+          ? "Google sign-in is not enabled in Supabase yet. Enable Google under Authentication → Sign In / Providers, then try again."
+          : errorText || "Google sign-in could not be started.",
+        "error"
+      );
       button.disabled = false;
       button.removeAttribute("aria-busy");
       isLoading = false;

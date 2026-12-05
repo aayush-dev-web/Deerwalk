@@ -97,7 +97,9 @@ Patients can request tokens only for active hospitals and active services. Token
 
 ## Provision staff and administrators
 
-First, a staff member selects **Hospital staff** during signup, enters their hospital/clinic, and verifies their email. A pending request is saved in `staff_access_requests`; it does not grant staff permissions. Review pending requests through the Supabase SQL Editor:
+Staff can register with their Gmail/email and password by choosing **Hospital staff** at signup; no invitation code is required. Only the single demo email `diwashgiri64@gmail.com` is automatically assigned staff access to the `abc` hospital. The schema creates that demo hospital and a `General Medicine` service if they do not exist. Other staff signups create pending requests and remain patients until a trusted administrator approves them and assigns a hospital, preventing public registration from granting access to private hospital queues.
+
+Run the updated root [`supabase.sql`](../supabase.sql) in Supabase SQL Editor to remove the previous invitation-code objects, install the demo-account setup and pending-request trigger, and backfill missing profile rows for existing Auth users. The demo user's password is never stored in source code; create or reset it through Supabase Auth. Review other pending requests in the Supabase SQL Editor:
 
 ```sql
 select sar.created_at, sar.requested_hospital_name, p.display_name, p.email
@@ -107,22 +109,7 @@ where sar.status = 'pending'
 order by sar.created_at;
 ```
 
-After confirming their affiliation, a trusted project administrator can assign the account to a hospital in the SQL Editor. Replace the example email and hospital UUID:
-
-```sql
-update public.profiles
-set account_role = 'admin'
-where email = 'admin@example.com';
-
-insert into public.hospital_members (hospital_id, user_id, member_role)
-select 'REPLACE-WITH-HOSPITAL-UUID'::uuid, id, 'admin'
-from auth.users
-where email = 'admin@example.com'
-on conflict (hospital_id, user_id)
-do update set member_role = excluded.member_role;
-```
-
-To provision a staff user, set their profile role to `staff` and use `'staff'` as the membership role in the insert:
+After confirming their affiliation, a trusted administrator can assign the account to a hospital. Replace the email and hospital UUID:
 
 ```sql
 update public.profiles
@@ -134,18 +121,16 @@ select 'REPLACE-WITH-HOSPITAL-UUID'::uuid, id, 'staff'
 from auth.users
 where email = 'staff@example.com'
 on conflict (hospital_id, user_id)
-do update set member_role = excluded.member_role;
-```
+do update set member_role = 'staff';
 
-After provisioning, mark the request approved:
-
-```sql
 update public.staff_access_requests
 set status = 'approved', reviewed_at = now()
 where user_id = (select id from auth.users where email = 'staff@example.com');
 ```
 
-Use the SQL Editor only for trusted provisioning. The public staff selection creates a pending request, not privileged access. A role without a matching hospital membership does not grant access to hospital queues.
+For an administrator account, use `account_role = 'admin'` and `member_role = 'admin'` in the same steps. Other staff can sign in with their Gmail and password after the administrator has assigned access. A role without a matching hospital membership does not grant access to hospital queues.
+
+If the dashboard says the SajiloCare profile is not configured, rerun the updated root schema once to backfill the profile for existing Auth users.
 
 ## Google sign-in setup
 

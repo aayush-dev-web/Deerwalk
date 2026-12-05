@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="../css/styles.css?v=18" />
+    <link rel="stylesheet" href="../css/styles.css?v=20" />
     <style>
       body { background: var(--cream); }
       .queue-app { min-height: 100vh; display: grid; grid-template-columns: 256px minmax(0, 1fr); }
@@ -23,9 +23,6 @@
       .sidebar-nav a { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 0 13px; border-radius: 12px; color: #254465; text-decoration: none; font-size: 13px; font-weight: 600; transition: background .2s ease, color .2s ease, transform .2s ease; }
       .sidebar-nav a .fa-solid { width: 20px; color: #1b6ec5; text-align: center; font-size: 17px; }
       .sidebar-nav a:hover, .sidebar-nav a.active { color: #0876d1; background: #e6f3ff; transform: translateX(2px); }
-      .sidebar-health-note { margin: auto 0 15px; padding: 18px 12px; border-radius: 16px; color: #126fc5; background: linear-gradient(145deg,#eaf6ff,#dceeff); text-align: center; }
-      .sidebar-health-note .fa-heart { font-size: 24px; }
-      .sidebar-health-note p { margin: 8px 0 0; color: #173b70; font-size: 13px; font-weight: 700; line-height: 1.4; }
       .queue-main { min-width: 0; padding: 24px clamp(22px, 3vw, 48px) 40px; }
       .topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
       .topline h1 { margin: 0; font-family: Manrope, sans-serif; font-size: clamp(22px, 3vw, 29px); }
@@ -41,6 +38,7 @@
       .patient-mobile-brand { display: none; align-items: center; gap: 6px; margin-right: auto; color: #173b70; font-family: Manrope,sans-serif; font-size: 15px; font-weight: 800; }
       .patient-mobile-brand img { width: 35px; height: 35px; object-fit: contain; }
       .patient-topbar .topbar-meta { color: var(--muted); font-size: 12px; }
+      .patient-mobile-nav { display: none; }
       .patient-profile { display: flex; align-items: center; gap: 9px; color: #173b70; font-size: 13px; font-weight: 700; }
       .patient-avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: white; background: #168fe0; font-size: 12px; }
       .patient-welcome { position: relative; display: none; min-height: 228px; align-items: center; margin: 6px -12px 0; padding: 28px 34px; overflow: hidden; border: 1px solid rgba(255,255,255,.64); border-radius: 22px; background: linear-gradient(90deg,rgba(244,250,255,.93) 0%,rgba(244,250,255,.72) 42%,rgba(244,250,255,.08) 78%); box-shadow: 0 12px 30px rgba(23,59,112,.07); }
@@ -72,6 +70,20 @@
       .patient-quick-link-copy strong { font-size: 13px; }
       .patient-quick-link-copy small { margin-top: 3px; color: #647a91; font-size: 11px; line-height: 1.4; }
       .patient-quick-links .quick-link-arrow { color: #1685d2; font-size: 13px; }
+      .staff-quick-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 18px 0; }
+      .staff-quick-links a { min-height: 100px; display: flex; align-items: center; gap: 13px; padding: 16px; border: 1px solid rgba(218,232,245,.94); border-radius: 15px; color: #173b70; background: white; box-shadow: 0 5px 16px rgba(23,59,112,.045); text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+      .staff-quick-links a:hover { transform: translateY(-2px); box-shadow: 0 9px 20px rgba(23,59,112,.09); }
+      .staff-quick-links .quick-link-icon { width: 43px; height: 43px; flex: 0 0 43px; display: grid; place-items: center; border-radius: 13px; color: #147dca; background: #e8f4ff; font-size: 18px; }
+      .staff-quick-links a:nth-child(2) .quick-link-icon { color: #16846d; background: #e7f7f2; }
+      .staff-quick-links a:nth-child(3) .quick-link-icon { color: #7657c7; background: #f0edff; }
+      .staff-quick-link-copy { min-width: 0; flex: 1; }
+      .staff-quick-link-copy strong, .staff-quick-link-copy small { display: block; }
+      .staff-quick-link-copy strong { font-size: 13px; }
+      .staff-quick-link-copy small { margin-top: 3px; color: #647a91; font-size: 11px; line-height: 1.4; }
+      .staff-quick-links .quick-link-arrow { color: #1685d2; font-size: 13px; }
+      .staff-area { margin-top: 20px; }
+      .staff-view { max-width: 1000px; }
+      .staff-mobile-nav { display: none; }
       .patient-dashboard-grid { display: none; grid-template-columns: minmax(0,1.12fr) minmax(300px,.88fr); gap: 16px; margin-top: 0; align-items: start; }
       .patient-dashboard-grid .panel { min-width: 0; padding: 19px; border-color: #e2edf8; border-radius: 17px; box-shadow: 0 7px 20px rgba(23,59,112,.06); }
       .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 13px; padding-bottom: 10px; border-bottom: 1px solid #e6eff8; }
@@ -123,8 +135,12 @@
       .notice-panel { margin-top: 18px; border-left: 3px solid var(--primary); }
       .notice-panel p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
       [hidden] { display: none !important; }
+      .patient-sidebar-nav, .staff-sidebar-nav { display: none; }
+      .patient-dashboard .patient-sidebar-nav, .staff-dashboard .staff-sidebar-nav { display: grid; }
       .patient-dashboard .staff-sidebar-nav, .patient-dashboard .sidebar-note { display: none; }
-      .patient-dashboard .patient-sidebar-nav { display: grid; }
+      .patient-dashboard .staff-quick-links, .patient-dashboard .staff-mobile-nav { display: none !important; }
+      .staff-dashboard .patient-sidebar-nav, .staff-dashboard .sidebar-note { display: none; }
+      .staff-dashboard .staff-sidebar-nav a.active { color: #0876d1; background: #e1f0ff; }
       .patient-dashboard .patient-sidebar-nav a.active { color: #0876d1; background: #e1f0ff; }
       .patient-dashboard .patient-topbar, .patient-dashboard .patient-welcome { display: flex; }
       .patient-dashboard .patient-summary { display: grid; }
@@ -136,7 +152,6 @@
       .patient-dashboard .queue-main { background: transparent; }
       .patient-dashboard .patient-dashboard-grid .panel { background: rgba(255,255,255,.96); backdrop-filter: blur(10px); }
       .patient-dashboard .staff-topline, .patient-dashboard .staff-welcome, .patient-dashboard #staffArea, .patient-dashboard #adminArea, .patient-dashboard #setupNotice { display: none !important; }
-      .patient-dashboard .sidebar-health-note { display: block; }
       .dashboard-motion { animation: dashboardRise .5s both; }
       .patient-dashboard .patient-welcome { animation: dashboardRise .55s .04s both; }
       .patient-dashboard .patient-summary { animation: dashboardRise .55s .1s both; }
@@ -152,6 +167,16 @@
         .patient-dashboard .patient-topbar { justify-content: space-between; margin-bottom: 8px; }
         .patient-dashboard .patient-mobile-brand { display: flex; }
         .patient-dashboard .patient-topbar .topbar-meta { display: none; }
+        .patient-dashboard .patient-mobile-nav { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; margin: 0 0 12px; padding: 5px; border: 1px solid rgba(218,232,245,.94); border-radius: 14px; background: rgba(255,255,255,.92); }
+        .patient-dashboard .patient-mobile-nav a { min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; color: #516a85; font-size: 9px; font-weight: 700; text-decoration: none; }
+        .patient-dashboard .patient-mobile-nav a .fa-solid { color: #287ab9; font-size: 14px; }
+        .patient-dashboard .patient-mobile-nav a.active { color: #0876d1; background: #e6f3ff; }
+        .staff-dashboard .staff-mobile-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; margin: 0 0 12px; padding: 5px; border: 1px solid rgba(218,232,245,.94); border-radius: 14px; background: rgba(255,255,255,.92); }
+        .staff-dashboard .staff-mobile-nav a { min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; color: #516a85; font-size: 9px; font-weight: 700; text-decoration: none; }
+        .staff-dashboard .staff-mobile-nav a .fa-solid { color: #287ab9; font-size: 14px; }
+        .staff-dashboard .staff-mobile-nav a.active { color: #0876d1; background: #e6f3ff; }
+        .staff-dashboard .staff-quick-links { grid-template-columns: 1fr; gap: 10px; }
+        .staff-dashboard .staff-quick-links a { min-height: 72px; }
         .patient-dashboard .patient-welcome { min-height: 204px; margin: 0; padding: 24px; }
         .patient-dashboard .patient-welcome-copy { max-width: 58%; }
         .patient-dashboard .patient-welcome h2 { font-size: clamp(24px,5vw,34px); }
@@ -166,6 +191,12 @@
         .patient-dashboard.patient-female-dashboard { background: #e8f4ff url("../female%20dashboard%20bg%20mobile.jpg") center top / 100% auto no-repeat; }
         .patient-dashboard .queue-main { padding: 12px 12px 28px; }
         .patient-dashboard .patient-topbar { min-height: 36px; }
+        .patient-dashboard .patient-mobile-nav { gap: 3px; margin-bottom: 10px; padding: 4px; }
+        .patient-dashboard .patient-mobile-nav a { min-height: 44px; gap: 3px; font-size: 8px; }
+        .patient-dashboard .patient-mobile-nav a .fa-solid { font-size: 13px; }
+        .staff-dashboard .staff-mobile-nav { gap: 3px; margin-bottom: 10px; padding: 4px; }
+        .staff-dashboard .staff-mobile-nav a { min-height: 44px; gap: 3px; font-size: 8px; }
+        .staff-dashboard .staff-mobile-nav a .fa-solid { font-size: 13px; }
         .patient-dashboard .patient-profile { font-size: 12px; }
         .patient-dashboard .patient-profile > span:last-child { display: none; }
         .patient-dashboard .patient-avatar { width: 30px; height: 30px; }
@@ -219,33 +250,49 @@
         </a>
         <p class="sidebar-note">A clearer hospital visit starts with knowing where you are in line.</p>
         <nav class="sidebar-nav patient-sidebar-nav" aria-label="Patient dashboard navigation">
-          <a class="active" href="#patientHome"><i class="fa-solid fa-house" aria-hidden="true"></i> Dashboard</a>
-          <a href="#book-appointment"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Book a token</a>
-          <a href="#schedule-appointment"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Appointments</a>
-          <a href="#queue-status"><i class="fa-solid fa-list-ol" aria-hidden="true"></i> Queue status</a>
-          <a href="#patient-notifications"><i class="fa-solid fa-bell" aria-hidden="true"></i> Notifications</a>
-          <a href="#hospital-directory"><i class="fa-solid fa-hospital" aria-hidden="true"></i> Hospitals &amp; services</a>
+          <a class="active" href="#patientHome" data-patient-view-link="home"><i class="fa-solid fa-house" aria-hidden="true"></i> Dashboard</a>
+          <a href="#book-appointment" data-patient-view-link="booking"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Book a token</a>
+          <a href="#schedule-appointment" data-patient-view-link="appointments"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Appointments</a>
+          <a href="#queue-status" data-patient-view-link="queue"><i class="fa-solid fa-list-ol" aria-hidden="true"></i> Queue status</a>
+          <a href="#patient-notifications" data-patient-view-link="notifications"><i class="fa-solid fa-bell" aria-hidden="true"></i> Notifications</a>
+          <a href="#hospital-directory" data-patient-view-link="hospitals"><i class="fa-solid fa-hospital" aria-hidden="true"></i> Hospitals &amp; services</a>
         </nav>
-        <nav class="sidebar-nav staff-sidebar-nav" aria-label="Dashboard">
-          <a class="active" href="#dashboardTop"><i class="fa-solid fa-house" aria-hidden="true"></i> Queue dashboard</a>
+        <nav class="sidebar-nav staff-sidebar-nav" aria-label="Staff dashboard navigation">
+          <a class="active" href="#staffHome" data-staff-view-link="home"><i class="fa-solid fa-house" aria-hidden="true"></i> Dashboard</a>
+          <a href="#staffQueueView" data-staff-view-link="queue"><i class="fa-solid fa-list-ol" aria-hidden="true"></i> Queue status</a>
+          <a href="#staffAppointmentsView" data-staff-view-link="appointments"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Appointments</a>
+          <a href="#registerWalkIn" data-staff-view-link="walkin"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Book a token</a>
         </nav>
-        <div class="sidebar-health-note"><i class="fa-regular fa-heart" aria-hidden="true"></i><p>Your health<br />comes first</p></div>
       </aside>
       <section class="queue-main">
         <header id="dashboardTop" class="topline staff-topline">
           <div>
-            <h1>Queue dashboard</h1>
+            <h1 id="staffPageTitle">Staff dashboard</h1>
             <div id="accountEmail" class="user-meta"></div>
           </div>
           <button id="logout" class="logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sign out</button>
         </header>
         <header class="patient-topbar">
           <a class="patient-mobile-brand" href="dashboard.html"><img src="../logo2.png" alt="" /> SajiloCare</a>
-          <span class="topbar-meta">SajiloCare patient portal</span>
+          <span id="patientPageTitle" class="topbar-meta">Dashboard</span>
           <div class="patient-profile"><span id="patientAvatar" class="patient-avatar">SC</span><span id="patientDisplayName">Patient</span></div>
           <button id="patientLogout" class="logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sign out</button>
         </header>
-        <section id="patientHome" class="patient-welcome">
+        <nav class="patient-mobile-nav" aria-label="Patient dashboard navigation">
+          <a class="active" href="#patientHome" data-patient-view-link="home"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
+          <a href="#book-appointment" data-patient-view-link="booking"><i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Book</span></a>
+          <a href="#schedule-appointment" data-patient-view-link="appointments"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Visits</span></a>
+          <a href="#queue-status" data-patient-view-link="queue"><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span>Queue</span></a>
+          <a href="#patient-notifications" data-patient-view-link="notifications"><i class="fa-solid fa-bell" aria-hidden="true"></i><span>Alerts</span></a>
+          <a href="#hospital-directory" data-patient-view-link="hospitals"><i class="fa-solid fa-hospital" aria-hidden="true"></i><span>Hospitals</span></a>
+        </nav>
+        <nav class="staff-mobile-nav" aria-label="Staff dashboard navigation">
+          <a class="active" href="#staffHome" data-staff-view-link="home"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
+          <a href="#staffQueueView" data-staff-view-link="queue"><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span>Queue</span></a>
+          <a href="#staffAppointmentsView" data-staff-view-link="appointments"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Visits</span></a>
+          <a href="#registerWalkIn" data-staff-view-link="walkin"><i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Book token</span></a>
+        </nav>
+        <section id="patientHome" class="patient-welcome patient-home-only">
           <div class="patient-welcome-copy">
             <p class="patient-eyebrow">Your SajiloCare dashboard</p>
             <h2>Welcome back,<span id="patientGreetingName">Patient</span></h2>
@@ -256,7 +303,7 @@
             </div>
           </div>
         </section>
-        <section class="patient-summary" aria-label="Your care summary">
+        <section class="patient-summary patient-home-only" aria-label="Your care summary">
           <a class="patient-summary-card" href="#queue-status">
             <span class="patient-summary-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
             <span><strong id="activeTokenCount" class="patient-summary-value">—</strong><small id="activeTokenLabel" class="patient-summary-label">Active queue tokens</small></span>
@@ -270,18 +317,23 @@
             <span><strong id="unreadNotificationCount" class="patient-summary-value">—</strong><small id="unreadNotificationLabel" class="patient-summary-label">Recent unread updates</small></span>
           </a>
         </section>
-        <nav class="patient-quick-links" aria-label="Quick actions">
+        <nav class="patient-quick-links patient-home-only" aria-label="Quick actions">
           <a href="#book-appointment"><span class="quick-link-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span><span class="patient-quick-link-copy"><strong>Join today's queue</strong><small>Choose a hospital service and request a token.</small></span><i class="fa-solid fa-arrow-right quick-link-arrow" aria-hidden="true"></i></a>
           <a href="#schedule-appointment"><span class="quick-link-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span><span class="patient-quick-link-copy"><strong>Plan a visit</strong><small>See available appointment times.</small></span><i class="fa-solid fa-arrow-right quick-link-arrow" aria-hidden="true"></i></a>
         </nav>
-        <section class="welcome staff-welcome">
+        <section id="staffHome" class="welcome staff-welcome" data-staff-home-only hidden>
           <h2 id="welcomeName">Loading your dashboard…</h2>
           <p id="welcomeCopy">Your queue information will appear here.</p>
           <span id="roleLabel" class="role-label" hidden></span>
         </section>
+        <nav class="staff-quick-links" data-staff-home-only aria-label="Staff dashboard shortcuts" hidden>
+          <a href="#staffQueueView" data-staff-view-link="queue"><span class="quick-link-icon"><i class="fa-solid fa-list-ol" aria-hidden="true"></i></span><span class="staff-quick-link-copy"><strong>Manage queue</strong><small>Call, complete, or skip patients.</small></span><i class="fa-solid fa-arrow-right quick-link-arrow" aria-hidden="true"></i></a>
+          <a href="#staffAppointmentsView" data-staff-view-link="appointments"><span class="quick-link-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span><span class="staff-quick-link-copy"><strong>Appointments</strong><small>Review and update upcoming visits.</small></span><i class="fa-solid fa-arrow-right quick-link-arrow" aria-hidden="true"></i></a>
+          <a href="#registerWalkIn" data-staff-view-link="walkin"><span class="quick-link-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span><span class="staff-quick-link-copy"><strong>Book a token</strong><small>Register a walk-in patient in the queue.</small></span><i class="fa-solid fa-arrow-right quick-link-arrow" aria-hidden="true"></i></a>
+        </nav>
 
         <section id="patientArea" class="patient-dashboard-grid" hidden>
-          <form id="requestTokenForm" class="panel" aria-labelledby="bookTokenHeading">
+          <form id="requestTokenForm" class="panel" data-patient-view="booking" aria-labelledby="bookTokenHeading">
             <div id="book-appointment" class="panel-heading"><h2 id="bookTokenHeading"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Book a queue token</h2></div>
             <p class="panel-copy">Choose a hospital and service to join today's queue.</p>
             <label class="field-label" for="patientHospital">Hospital</label>
@@ -291,12 +343,12 @@
             <button id="requestTokenButton" class="primary-button" type="submit"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Request token</button>
             <p id="patientMessage" class="queue-message" role="status" aria-live="polite"></p>
           </form>
-          <section id="queue-status" class="panel">
+          <section id="queue-status" class="panel" data-patient-view="queue">
             <div class="panel-heading"><h2><i class="fa-solid fa-list-ol" aria-hidden="true"></i> Today's queue status</h2></div>
             <p class="panel-copy">Your tokens refresh automatically while this page is open.</p>
             <div id="patientTokens" class="token-list"><div class="empty-state">Loading your tokens…</div></div>
           </section>
-          <form id="appointmentForm" class="panel" aria-labelledby="scheduleAppointmentHeading">
+          <form id="appointmentForm" class="panel" data-patient-view="appointments" aria-labelledby="scheduleAppointmentHeading">
             <div id="schedule-appointment" class="panel-heading"><h2 id="scheduleAppointmentHeading"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Schedule an appointment</h2></div>
             <p class="panel-copy">Choose an available visit time for the selected hospital service.</p>
             <label class="field-label" for="appointmentDate">Appointment date</label>
@@ -308,37 +360,41 @@
             <button id="bookAppointmentButton" class="primary-button" type="submit"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Book appointment</button>
             <p id="appointmentMessage" class="queue-message" role="status" aria-live="polite"></p>
           </form>
-          <section id="myAppointments" class="panel">
+          <section id="myAppointments" class="panel" data-patient-view="appointments">
             <div class="panel-heading"><h2><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> My appointments</h2></div>
             <p class="panel-copy">Your upcoming visits and appointment history.</p>
             <div id="patientAppointments" class="token-list"><div class="empty-state">Loading appointments…</div></div>
           </section>
-          <section id="patient-notifications" class="panel">
+          <section id="patient-notifications" class="panel" data-patient-view="notifications">
             <div class="panel-heading"><h2><i class="fa-solid fa-bell" aria-hidden="true"></i> Notifications</h2><span id="notificationCount" class="notification-count" hidden></span></div>
             <p class="panel-copy">Queue updates and appointment reminders from your care team.</p>
             <div id="patientNotifications" class="token-list"><div class="empty-state">Loading notifications…</div></div>
           </section>
-          <section id="hospital-directory" class="panel patient-hospitals-panel">
+          <section id="hospital-directory" class="panel patient-hospitals-panel" data-patient-view="hospitals">
             <div class="panel-heading"><h2><i class="fa-solid fa-hospital" aria-hidden="true"></i> Available hospitals</h2></div>
             <p class="panel-copy">Choose a participating hospital to see the services available for queue booking.</p>
             <div id="patientHospitalList" class="patient-hospital-list"><div class="empty-state">Loading configured hospitals…</div></div>
           </section>
         </section>
 
-        <section id="staffArea" class="content-grid" hidden>
-          <section class="panel">
-            <h2>Today's queue</h2>
-            <p class="panel-copy">Select a service to manage its waiting room. Queue changes refresh automatically.</p>
+        <section id="staffArea" class="staff-area" hidden>
+          <div class="panel staff-service-panel" data-staff-service-panel hidden>
             <label class="field-label" for="staffService">Hospital service</label>
             <select id="staffService" class="queue-select"></select>
+          </div>
+          <section id="staffQueueView" class="panel staff-view" data-staff-view="queue" hidden>
+            <h2>Today's queue</h2>
+            <p class="panel-copy">Select a service to manage its waiting room. Queue changes refresh automatically.</p>
             <div id="staffQueue" class="token-list" style="margin-top:16px"><div class="empty-state">Loading queue…</div></div>
-            <p id="staffMessage" class="queue-message" role="status" aria-live="polite"></p>
-            <div class="panel-heading staff-appointments-heading"><h2><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Upcoming appointments</h2></div>
+          </section>
+          <section id="staffAppointmentsView" class="panel staff-view" data-staff-view="appointments" hidden>
+            <h2><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Upcoming appointments</h2>
+            <p class="panel-copy">Review and update appointments for your selected hospital service.</p>
             <div id="staffAppointments" class="token-list"><div class="empty-state">Loading appointments…</div></div>
           </section>
-          <form id="walkInForm" class="panel">
-            <h2>Register a walk-in</h2>
-            <p class="panel-copy">Add a patient arriving at the hospital. Staff-only access is checked by Supabase.</p>
+          <form id="walkInForm" class="panel staff-view" data-staff-view="walkin" hidden>
+            <h2 id="registerWalkIn">Book a queue token</h2>
+            <p class="panel-copy">Register a patient arriving at the hospital. Staff-only access is checked by Supabase.</p>
             <label class="field-label" for="walkInName">Patient name</label>
             <input id="walkInName" class="queue-input" name="name" autocomplete="name" required minlength="2" maxlength="120" />
             <label class="field-label" for="walkInPhone">Phone (optional)</label>
@@ -346,9 +402,10 @@
             <button id="walkInButton" class="primary-button" type="submit"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add to queue</button>
             <p id="walkInMessage" class="queue-message" role="status" aria-live="polite"></p>
           </form>
+          <p id="staffMessage" class="queue-message" role="status" aria-live="polite"></p>
         </section>
 
-        <section id="adminArea" class="panel notice-panel" hidden>
+        <section id="adminArea" class="panel notice-panel" data-staff-home-only hidden>
           <h2>Administrator access</h2>
           <p>You can manage queues for your assigned hospital. Hospital and service setup, and granting staff access, are restricted to trusted administrators in Supabase. See the setup steps in the project documentation; public account registration never grants staff or admin privileges.</p>
         </section>
@@ -360,6 +417,6 @@
       </section>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <script src="../js/dashboard.js"></script>
+    <script src="../js/dashboard.js?v=5"></script>
   </body>
 </html>

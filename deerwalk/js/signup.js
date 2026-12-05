@@ -11,8 +11,6 @@ const password = document.querySelector("#password");
 const confirmPassword = document.querySelector("#confirmPassword");
 const accountTypeOptions = document.querySelectorAll('input[name="accountType"]');
 const signupAccountType = document.querySelector("#signupAccountType");
-const hospitalNameGroup = document.querySelector("#hospitalNameGroup");
-const hospitalName = document.querySelector("#hospitalName");
 const terms = document.querySelector("#termsAccepted");
 const submitButton = document.querySelector("#submitButton");
 const submitText = document.querySelector("#submitText");
@@ -30,6 +28,7 @@ const resendSignupCode = document.querySelector("#resendSignupCode");
 const verificationMessage = document.querySelector("#signupVerificationMessage");
 let verificationEmail = "";
 let verificationLoading = false;
+let pendingSignupRole = sessionStorage.getItem("signupAccountType") || "patient";
 const passwordRules = {
   length: (value) => value.length >= 12,
   upper: (value) => /[A-Z]/.test(value),
@@ -54,6 +53,16 @@ function setVerificationMessage(text, type = "") {
   verificationMessage.className = `form-message ${type}`.trim();
 }
 
+async function getAccountRole(userId) {
+  const { data: profile, error } = await supabaseClient
+    .from("profiles")
+    .select("account_role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return profile?.account_role || null;
+}
+
 function showSignupVerification(targetEmail) {
   verificationEmail = targetEmail;
   form.hidden = true;
@@ -63,6 +72,17 @@ function showSignupVerification(targetEmail) {
   signupSubtitle.textContent = `Enter the six-digit code sent to ${targetEmail}.`;
   verificationPanel.hidden = false;
   verificationCode.focus();
+}
+
+function finishStaffSignup() {
+  sessionStorage.removeItem("signupEmail");
+  sessionStorage.removeItem("signupAccountType");
+  verificationPanel.hidden = true;
+  form.hidden = true;
+  signupSwitch.hidden = false;
+  signupTitle.textContent = "Staff request submitted";
+  signupSubtitle.textContent = "Your email is registered. Staff access is pending hospital administrator approval.";
+  setMessage("You can sign in as a Patient / User while your staff request is being reviewed.", "success");
 }
 
 async function verifySignupEmail(event) {
@@ -91,11 +111,26 @@ async function verifySignupEmail(event) {
     });
     if (error) throw error;
     sessionStorage.removeItem("signupEmail");
+    if (pendingSignupRole === "hospital_staff") {
+      if (data.session && await getAccountRole(data.session.user.id) === "staff") {
+        sessionStorage.removeItem("signupAccountType");
+        window.location.href = "dashboard.html";
+        return;
+      }
+      if (data.session) {
+        const { error: signOutError } = await supabaseClient.auth.signOut();
+        if (signOutError) throw signOutError;
+      }
+      await finishStaffSignup();
+      return;
+    }
     if (!data.session) {
+      sessionStorage.removeItem("signupAccountType");
       setVerificationMessage("Email verified. Sign in to continue.", "success");
       window.location.href = "login.html";
       return;
     }
+    sessionStorage.removeItem("signupAccountType");
     setVerificationMessage("Email verified. Opening your dashboard...", "success");
     window.location.href = "dashboard.html";
   } catch (error) {
@@ -184,14 +219,9 @@ accountTypeOptions.forEach((option) => option.addEventListener("change", () => {
   signupAccountType.classList.toggle("role-patient", !isHospitalStaff);
   document.body.classList.toggle("staff-signup-page", isHospitalStaff);
   document.body.classList.toggle("user-signup-page", !isHospitalStaff);
-  hospitalNameGroup.hidden = !isHospitalStaff;
-  hospitalName.required = isHospitalStaff;
+  document.querySelector("#staffSignupNotice").hidden = !isHospitalStaff;
   genderGroup.hidden = isHospitalStaff;
-  if (!isHospitalStaff) {
-    hospitalName.value = "";
-    document.querySelector("#hospitalNameError").textContent = "";
-    hospitalName.classList.remove("invalid");
-  } else {
+  if (isHospitalStaff) {
     genderOptions.forEach((genderOption) => { genderOption.checked = false; });
   }
 }));
@@ -215,16 +245,11 @@ form.addEventListener("submit", async (event) => {
   const confirmValid = setError(confirmPassword, document.querySelector("#confirmError"), confirmPassword.value === password.value && confirmPassword.value ? "" : "Passwords do not match.");
   const selectedAccountType = document.querySelector('input[name="accountType"]:checked').value;
   const isHospitalStaff = selectedAccountType === "hospital_staff";
-  const hospitalNameValid = !isHospitalStaff || setError(
-    hospitalName,
-    document.querySelector("#hospitalNameError"),
-    hospitalName.value.trim().length >= 2 ? "" : "Enter your hospital or clinic name."
-  );
 
   if (!terms.checked) {
     setMessage("Please accept the Terms & Conditions to continue.", "error");
   }
-  if (!nameValid || !emailValid || !passwordValid || !confirmValid || !hospitalNameValid || !terms.checked) return;
+  if (!nameValid || !emailValid || !passwordValid || !confirmValid || !terms.checked) return;
 
   submitButton.disabled = true;
   submitText.textContent = "Creating account...";
@@ -240,16 +265,30 @@ form.addEventListener("submit", async (event) => {
             ? null
             : document.querySelector('input[name="gender"]:checked')?.value || null,
           requested_account_type: selectedAccountType,
-          requested_hospital_name: isHospitalStaff ? hospitalName.value.trim() : null
+          requested_hospital_name: null
         }
       }
     });
 
     if (error) throw error;
+    pendingSignupRole = selectedAccountType;
+    sessionStorage.setItem("signupAccountType", pendingSignupRole);
     if (data.session) {
-      sessionStorage.removeItem("signupEmail");
-      setMessage("Account created. Redirecting...", "success");
-      window.location.href = "dashboard.html";
+      if (isHospitalStaff) {
+        if (await getAccountRole(data.session.user.id) === "staff") {
+          sessionStorage.removeItem("signupAccountType");
+          window.location.href = "dashboard.html";
+        } else {
+          const { error: signOutError } = await supabaseClient.auth.signOut();
+          if (signOutError) throw signOutError;
+          finishStaffSignup();
+        }
+      } else {
+        sessionStorage.removeItem("signupEmail");
+        sessionStorage.removeItem("signupAccountType");
+        setMessage("Account created. Redirecting...", "success");
+        window.location.href = "dashboard.html";
+      }
     } else {
       const signupEmail = email.value.trim().toLowerCase();
       sessionStorage.setItem("signupEmail", signupEmail);

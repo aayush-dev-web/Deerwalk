@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#173B70" />
-    <title>Create patient account | SajiloCare</title>
+    <title>Create account | SajiloCare</title>
     <link rel="icon" href="../logo2.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -40,16 +40,7 @@
                   <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Hospital Staff</span>
                 </label>
               </fieldset>
-            </div>
-
-            <div id="hospitalNameGroup" class="field-group" hidden>
-              <label for="hospitalName">Hospital or clinic</label>
-              <div class="input-wrap">
-                <i class="fa-solid fa-hospital" aria-hidden="true"></i>
-                <input id="hospitalName" name="hospitalName" type="text" autocomplete="organization" placeholder="Enter your hospital or clinic name" maxlength="160" />
-              </div>
-              <small class="field-hint">Staff access stays pending until a hospital administrator approves your request.</small>
-              <span class="field-error" id="hospitalNameError"></span>
+              <small id="staffSignupNotice" class="field-hint" hidden>Use your Gmail and password to register. A hospital administrator must approve your staff access before you can manage queues.</small>
             </div>
 
             <div class="field-group">
@@ -129,6 +120,6 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <script src="../js/signup.js?v=5"></script>
+    <script src="../js/signup.js?v=7"></script>
   </body>
 </html>

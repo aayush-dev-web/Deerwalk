@@ -71,6 +71,21 @@ alter table public.departments
   add column if not exists appointment_close_time time not null default time '17:00',
   add column if not exists appointment_slot_minutes integer not null default 30;
 
+insert into public.hospitals (name, active)
+select 'abc', true
+where not exists (
+  select 1 from public.hospitals where lower(trim(name)) = 'abc'
+);
+
+insert into public.departments (hospital_id, name)
+select h.id, 'General Medicine'
+from public.hospitals h
+where lower(trim(h.name)) = 'abc'
+  and not exists (
+    select 1 from public.departments d
+    where d.hospital_id = h.id and lower(trim(d.name)) = 'general medicine'
+  );
+
 do $$
 begin
   if not exists (
@@ -336,14 +351,22 @@ grant select on public.appointments to authenticated;
 grant select on public.notifications to authenticated;
 grant update (read_at) on public.notifications to authenticated;
 
+drop function if exists public.create_staff_invite(uuid, timestamptz);
+drop function if exists public.claim_staff_invite(text, text);
+drop function if exists public.activate_staff_with_invite(text);
+drop table if exists public.staff_invites;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_is_staff boolean := new.raw_user_meta_data->>'requested_account_type' = 'hospital_staff';
+  v_is_demo_staff boolean := lower(new.email) = 'diwashgiri64@gmail.com';
 begin
-  insert into public.profiles (id, email, display_name, avatar_url, gender)
+  insert into public.profiles (id, email, display_name, avatar_url, gender, account_role)
   values (
     new.id,
     new.email,
@@ -360,19 +383,34 @@ begin
       when new.raw_user_meta_data->>'gender' in ('female', 'male', 'other')
         then new.raw_user_meta_data->>'gender'
       else null
-    end
+    end,
+    case when v_is_demo_staff then 'staff' else 'patient' end
   )
   on conflict (id) do update set
     email = excluded.email,
     display_name = coalesce(excluded.display_name, public.profiles.display_name),
     avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url),
-    gender = coalesce(excluded.gender, public.profiles.gender);
+    gender = coalesce(excluded.gender, public.profiles.gender),
+    account_role = case
+      when lower(excluded.email) = 'diwashgiri64@gmail.com' then 'staff'
+      else public.profiles.account_role
+    end;
 
-  if new.raw_user_meta_data->>'requested_account_type' = 'hospital_staff' then
+  if v_is_demo_staff then
+    insert into public.hospital_members (hospital_id, user_id, member_role)
+    select h.id, new.id, 'staff'
+    from public.hospitals h
+    where lower(trim(h.name)) = 'abc'
+    on conflict (hospital_id, user_id)
+    do update set member_role = excluded.member_role;
+  elsif v_is_staff then
     insert into public.staff_access_requests (user_id, requested_hospital_name)
     values (
       new.id,
-      trim(new.raw_user_meta_data->>'requested_hospital_name')
+      coalesce(
+        nullif(trim(new.raw_user_meta_data->>'requested_hospital_name'), ''),
+        'Not provided'
+      )
     )
     on conflict (user_id) do nothing;
   end if;
@@ -484,6 +522,56 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+insert into public.profiles (id, email, display_name, avatar_url, gender)
+select
+  u.id,
+  u.email,
+  coalesce(
+    nullif(u.raw_user_meta_data->>'full_name', ''),
+    nullif(u.raw_user_meta_data->>'name', ''),
+    split_part(u.email, '@', 1)
+  ),
+  coalesce(
+    nullif(u.raw_user_meta_data->>'avatar_url', ''),
+    nullif(u.raw_user_meta_data->>'picture', '')
+  ),
+  case
+    when u.raw_user_meta_data->>'gender' in ('female', 'male', 'other')
+      then u.raw_user_meta_data->>'gender'
+    else null
+  end
+from auth.users u
+where not exists (
+  select 1 from public.profiles p where p.id = u.id
+)
+on conflict (id) do nothing;
+
+insert into public.staff_access_requests (user_id, requested_hospital_name)
+select
+  u.id,
+  coalesce(
+    nullif(trim(u.raw_user_meta_data->>'requested_hospital_name'), ''),
+    'Not provided'
+  )
+from auth.users u
+where u.raw_user_meta_data->>'requested_account_type' = 'hospital_staff'
+on conflict (user_id) do nothing;
+
+update public.profiles p
+set account_role = 'staff'
+from auth.users u
+where p.id = u.id
+  and lower(u.email) = 'diwashgiri64@gmail.com';
+
+insert into public.hospital_members (hospital_id, user_id, member_role)
+select h.id, u.id, 'staff'
+from auth.users u
+join public.profiles p on p.id = u.id
+join public.hospitals h on lower(trim(h.name)) = 'abc'
+where lower(u.email) = 'diwashgiri64@gmail.com'
+on conflict (hospital_id, user_id)
+do update set member_role = excluded.member_role;
 
 create or replace function public.request_queue_token(p_department_id uuid)
 returns public.queue_tokens

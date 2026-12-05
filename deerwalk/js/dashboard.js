@@ -67,6 +67,88 @@ function updatePatientSummary(valueId, labelId, value, label) {
   byId(labelId).textContent = label;
 }
 
+function getPatientViewFromHash() {
+  const hashViews = {
+    "#patientHome": "home",
+    "#book-appointment": "booking",
+    "#schedule-appointment": "appointments",
+    "#myAppointments": "appointments",
+    "#queue-status": "queue",
+    "#patient-notifications": "notifications",
+    "#hospital-directory": "hospitals"
+  };
+  if (hashViews[window.location.hash]) return hashViews[window.location.hash];
+  const viewLinks = document.querySelectorAll("[data-patient-view-link]");
+  const link = [...viewLinks].find((item) => item.hash === window.location.hash);
+  return link?.dataset.patientViewLink || "home";
+}
+
+function showPatientView(viewName = getPatientViewFromHash()) {
+  const viewTitles = {
+    home: "Dashboard",
+    booking: "Book a token",
+    appointments: "Appointments",
+    queue: "Queue status",
+    notifications: "Notifications",
+    hospitals: "Hospitals & services"
+  };
+  const activeView = viewTitles[viewName] ? viewName : "home";
+  const isHome = activeView === "home";
+
+  document.querySelectorAll(".patient-home-only").forEach((section) => {
+    section.hidden = !isHome;
+  });
+  document.querySelectorAll("[data-patient-view]").forEach((section) => {
+    section.hidden = section.dataset.patientView !== activeView;
+  });
+  byId("patientArea").hidden = isHome;
+  byId("patientPageTitle").textContent = viewTitles[activeView];
+  document.querySelectorAll("[data-patient-view-link]").forEach((link) => {
+    const active = link.dataset.patientViewLink === activeView;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+function getStaffViewFromHash() {
+  const hashViews = {
+    "#staffHome": "home",
+    "#staffQueueView": "queue",
+    "#staffAppointmentsView": "appointments",
+    "#registerWalkIn": "walkin"
+  };
+  return hashViews[window.location.hash] || "home";
+}
+
+function showStaffView(viewName = getStaffViewFromHash()) {
+  const viewTitles = {
+    home: "Staff dashboard",
+    queue: "Queue status",
+    appointments: "Appointments",
+    walkin: "Book a token"
+  };
+  const activeView = viewTitles[viewName] ? viewName : "home";
+  const isHome = activeView === "home";
+
+  document.querySelectorAll("[data-staff-home-only]").forEach((section) => {
+    section.hidden = !isHome || (section.id === "adminArea" && currentRole !== "admin");
+  });
+  byId("staffArea").hidden = isHome;
+  byId("staffPageTitle").textContent = viewTitles[activeView];
+  const servicePanel = document.querySelector("[data-staff-service-panel]");
+  if (servicePanel) servicePanel.hidden = isHome;
+  document.querySelectorAll("[data-staff-view]").forEach((section) => {
+    section.hidden = section.dataset.staffView !== activeView;
+  });
+  document.querySelectorAll("[data-staff-view-link]").forEach((link) => {
+    const active = link.dataset.staffViewLink === activeView;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
 function showError(error, element = byId("globalMessage")) {
   console.error(error);
   setMessage(element, error.message || "Something went wrong. Please try again.", "error");
@@ -99,6 +181,8 @@ function addPatientHospital(hospital) {
   selectButton.type = "button";
   selectButton.textContent = "Select";
   selectButton.addEventListener("click", async () => {
+    showPatientView("booking");
+    window.location.hash = "book-appointment";
     patientHospital.value = hospital.id;
     patientHospital.dispatchEvent(new Event("change"));
     byId("book-appointment").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -631,7 +715,7 @@ async function initializeDashboard() {
     byId("patientGreetingName").textContent = firstName;
     byId("patientAvatar").textContent = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     byId("welcomeCopy").textContent = "Request a token before your visit and keep track of your place in the queue.";
-    byId("patientArea").hidden = false;
+    showPatientView();
     await loadPatientHospitals();
     await Promise.all([
       refreshPatientTokens(),
@@ -639,11 +723,11 @@ async function initializeDashboard() {
       refreshNotifications()
     ]);
   } else {
+    document.body.classList.add("staff-dashboard");
     byId("welcomeCopy").textContent = currentRole === "admin"
       ? "Oversee your hospital queue and support the care team."
       : "Manage today's queue and register patients who arrive in person.";
-    byId("staffArea").hidden = false;
-    if (currentRole === "admin") byId("adminArea").hidden = false;
+    showStaffView();
     await loadStaffServices();
   }
 
@@ -804,11 +888,17 @@ async function signOut() {
 byId("logout").addEventListener("click", signOut);
 byId("patientLogout").addEventListener("click", signOut);
 
-document.querySelectorAll(".patient-sidebar-nav a").forEach((link) => {
-  link.addEventListener("click", () => {
-    document.querySelectorAll(".patient-sidebar-nav a").forEach((item) => item.classList.remove("active"));
-    link.classList.add("active");
-  });
+document.querySelectorAll("[data-patient-view-link]").forEach((link) => {
+  link.addEventListener("click", () => showPatientView(link.dataset.patientViewLink));
+});
+
+document.querySelectorAll("[data-staff-view-link]").forEach((link) => {
+  link.addEventListener("click", () => showStaffView(link.dataset.staffViewLink));
+});
+
+window.addEventListener("hashchange", () => {
+  if (currentRole === "patient") showPatientView();
+  else if (currentRole === "staff" || currentRole === "admin") showStaffView();
 });
 
 initializeDashboard().catch((error) => showError(error));
