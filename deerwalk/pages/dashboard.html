@@ -10,16 +10,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="../css/styles.css?v=16" />
+    <link rel="stylesheet" href="../css/styles.css?v=18" />
     <style>
       body { background: var(--cream); }
-      .queue-app { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
-      .queue-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 26px 18px 20px; color: var(--primary-dark); background: rgba(255,255,255,.94); border-right: 1px solid #e6eff8; }
-      .queue-brand { display: flex; align-items: center; gap: 9px; font-family: Manrope, sans-serif; font-size: 17px; font-weight: 800; }
-      .queue-brand .brand-mark { width: 48px; height: 48px; border: 0; background: transparent; }
-      .queue-brand .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
-      .queue-brand-text { color: #0e3569; font-size: 20px; line-height: 1; }
-      .queue-brand-text span { color: #168fe0; }
+      .queue-app { min-height: 100vh; display: grid; grid-template-columns: 256px minmax(0, 1fr); }
+      .queue-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 26px 18px 20px; color: var(--primary-dark); background: rgba(255,255,255,.96); border-right: 1px solid #e6eff8; }
+      .queue-brand { min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 4px; color: #0e3569; font-family: Manrope, sans-serif; font-size: 20px; font-weight: 800; text-decoration: none; }
+      .queue-brand img { width: 48px; height: 48px; object-fit: contain; }
+      .queue-brand span span { color: #168fe0; }
       .sidebar-note { margin: 20px 4px; color: var(--muted); font-size: 13px; line-height: 1.65; }
       .sidebar-nav { display: grid; gap: 7px; margin-top: 24px; }
       .sidebar-nav a { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 0 13px; border-radius: 12px; color: #254465; text-decoration: none; font-size: 13px; font-weight: 600; transition: background .2s ease, color .2s ease, transform .2s ease; }
@@ -28,7 +26,7 @@
       .sidebar-health-note { margin: auto 0 15px; padding: 18px 12px; border-radius: 16px; color: #126fc5; background: linear-gradient(145deg,#eaf6ff,#dceeff); text-align: center; }
       .sidebar-health-note .fa-heart { font-size: 24px; }
       .sidebar-health-note p { margin: 8px 0 0; color: #173b70; font-size: 13px; font-weight: 700; line-height: 1.4; }
-      .queue-main { min-width: 0; padding: 24px clamp(18px, 3vw, 44px) 40px; }
+      .queue-main { min-width: 0; padding: 24px clamp(22px, 3vw, 48px) 40px; }
       .topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
       .topline h1 { margin: 0; font-family: Manrope, sans-serif; font-size: clamp(22px, 3vw, 29px); }
       .user-meta { margin-top: 5px; color: var(--muted); font-size: 13px; }
@@ -45,26 +43,43 @@
       .patient-topbar .topbar-meta { color: var(--muted); font-size: 12px; }
       .patient-profile { display: flex; align-items: center; gap: 9px; color: #173b70; font-size: 13px; font-weight: 700; }
       .patient-avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: white; background: #168fe0; font-size: 12px; }
-      .patient-welcome { position: relative; display: none; min-height: 196px; align-items: center; margin: -4px -12px 0; padding: 24px 28px; overflow: hidden; border-radius: 18px; background: transparent; }
+      .patient-welcome { position: relative; display: none; min-height: 228px; align-items: center; margin: 6px -12px 0; padding: 28px 34px; overflow: hidden; border: 1px solid rgba(255,255,255,.64); border-radius: 22px; background: linear-gradient(90deg,rgba(244,250,255,.93) 0%,rgba(244,250,255,.72) 42%,rgba(244,250,255,.08) 78%); box-shadow: 0 12px 30px rgba(23,59,112,.07); }
       .patient-welcome::before { content: none; }
-      .patient-welcome-copy { position: relative; z-index: 1; max-width: 54%; }
+      .patient-welcome-copy { position: relative; z-index: 1; max-width: 62%; }
+      .patient-eyebrow { margin: 0 0 8px; color: #1685d2; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
       .patient-welcome h2 { margin: 0; color: #173b70; font-family: Manrope,sans-serif; font-size: clamp(27px,3vw,38px); line-height: 1.12; }
       .patient-welcome h2 span { display: block; font-weight: 800; }
       .patient-welcome p { margin: 9px 0 0; color: #4a6787; font-size: 14px; }
-      .patient-quick-links { display: none; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 14px 0 18px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.74); }
-      .patient-quick-links a { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 13px; color: #173b70; background: #e5f2ff; text-decoration: none; font-size: 13px; font-weight: 700; transition: transform .2s ease, box-shadow .2s ease; }
-      .patient-quick-links a:nth-child(2) { background: #e5f8f4; }
-      .patient-quick-links a:nth-child(3) { background: #eeeefe; }
-      .patient-quick-links a:hover { transform: translateY(-2px); box-shadow: 0 7px 16px rgba(23,59,112,.1); }
-      .patient-quick-links .fa-solid { color: #168fe0; font-size: 22px; }
-      .patient-dashboard-grid { display: none; grid-template-columns: minmax(0,1.15fr) minmax(280px,.85fr); gap: 14px; margin-top: 0; align-items: start; }
-      .patient-dashboard-grid .panel { padding: 17px; border-color: #e2edf8; border-radius: 17px; box-shadow: 0 5px 16px rgba(23,59,112,.045); }
+      .patient-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+      .patient-hero-actions a { min-height: 38px; display: inline-flex; align-items: center; gap: 8px; padding: 0 13px; border: 1px solid rgba(22,132,210,.18); border-radius: 10px; color: #125b98; background: rgba(255,255,255,.82); font-size: 12px; font-weight: 700; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+      .patient-hero-actions a:first-child { color: white; border-color: #1685d2; background: #1685d2; }
+      .patient-hero-actions a:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(23,59,112,.12); }
+      .patient-summary { display: none; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 16px 0 18px; }
+      .patient-summary-card { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid rgba(218,232,245,.94); border-radius: 15px; color: #173b70; background: rgba(255,255,255,.91); box-shadow: 0 5px 16px rgba(23,59,112,.045); text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+      .patient-summary-card:hover { transform: translateY(-2px); box-shadow: 0 9px 20px rgba(23,59,112,.09); }
+      .patient-summary-icon { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 12px; color: #147dca; background: #e8f4ff; font-size: 16px; }
+      .patient-summary-card:nth-child(2) .patient-summary-icon { color: #16846d; background: #e7f7f2; }
+      .patient-summary-card:nth-child(3) .patient-summary-icon { color: #7657c7; background: #f0edff; }
+      .patient-summary-value { display: block; overflow: hidden; color: #15345b; font-family: Manrope,sans-serif; font-size: 19px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+      .patient-summary-label { display: block; margin-top: 2px; color: #647a91; font-size: 11px; font-weight: 600; }
+      .patient-quick-links { display: none; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 14px 0 18px; }
+      .patient-quick-links a { min-height: 78px; display: flex; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid rgba(218,232,245,.94); border-radius: 15px; color: #173b70; background: rgba(255,255,255,.92); box-shadow: 0 5px 16px rgba(23,59,112,.045); text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+      .patient-quick-links a:hover { transform: translateY(-2px); box-shadow: 0 9px 20px rgba(23,59,112,.09); }
+      .patient-quick-links .quick-link-icon { width: 43px; height: 43px; flex: 0 0 43px; display: grid; place-items: center; border-radius: 13px; color: #147dca; background: #e8f4ff; font-size: 18px; }
+      .patient-quick-links a:nth-child(2) .quick-link-icon { color: #16846d; background: #e7f7f2; }
+      .patient-quick-link-copy { min-width: 0; flex: 1; }
+      .patient-quick-link-copy strong, .patient-quick-link-copy small { display: block; }
+      .patient-quick-link-copy strong { font-size: 13px; }
+      .patient-quick-link-copy small { margin-top: 3px; color: #647a91; font-size: 11px; line-height: 1.4; }
+      .patient-quick-links .quick-link-arrow { color: #1685d2; font-size: 13px; }
+      .patient-dashboard-grid { display: none; grid-template-columns: minmax(0,1.12fr) minmax(300px,.88fr); gap: 16px; margin-top: 0; align-items: start; }
+      .patient-dashboard-grid .panel { min-width: 0; padding: 19px; border-color: #e2edf8; border-radius: 17px; box-shadow: 0 7px 20px rgba(23,59,112,.06); }
       .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 13px; padding-bottom: 10px; border-bottom: 1px solid #e6eff8; }
       .panel-heading h2 { display: flex; align-items: center; gap: 9px; margin: 0; color: #173b70; font-family: Manrope,sans-serif; font-size: 16px; }
       .panel-heading h2 .fa-solid { color: #168fe0; }
       .panel-link { border: 0; color: #087ce0; background: transparent; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
       .patient-dashboard-grid .panel-copy { margin-bottom: 12px; font-size: 12px; }
-      .patient-hospitals-panel { grid-column: 1 / -1; }
+      .patient-hospitals-panel { grid-column: auto; }
       .patient-hospital-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
       .patient-hospital-item { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 11px; border: 1px solid #e4edf7; border-radius: 12px; background: #fbfdff; }
       .patient-hospital-icon { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 10px; color: #1485df; background: #e5f2ff; font-size: 17px; }
@@ -111,19 +126,20 @@
       .patient-dashboard .staff-sidebar-nav, .patient-dashboard .sidebar-note { display: none; }
       .patient-dashboard .patient-sidebar-nav { display: grid; }
       .patient-dashboard .patient-sidebar-nav a.active { color: #0876d1; background: #e1f0ff; }
-      .patient-dashboard .patient-topbar, .patient-dashboard .patient-welcome, .patient-dashboard .patient-quick-links { display: flex; }
-      .patient-dashboard .patient-quick-links { display: grid; }
+      .patient-dashboard .patient-topbar, .patient-dashboard .patient-welcome { display: flex; }
+      .patient-dashboard .patient-summary { display: grid; }
+      .patient-dashboard .patient-quick-links { display: none; }
       .patient-dashboard .patient-dashboard-grid { display: grid; }
       .patient-dashboard.patient-male-dashboard { background: #e8f4ff url("../male%20dashboard%20bg.jpg") center top / cover fixed no-repeat; }
       .patient-dashboard.patient-female-dashboard { background: #e8f4ff url("../female%20dashboard%20bg.jpg") center top / cover fixed no-repeat; }
       .patient-dashboard .queue-app { background: transparent; }
       .patient-dashboard .queue-main { background: transparent; }
-      .patient-dashboard .patient-dashboard-grid .panel { background: rgba(255,255,255,.91); backdrop-filter: blur(8px); }
+      .patient-dashboard .patient-dashboard-grid .panel { background: rgba(255,255,255,.96); backdrop-filter: blur(10px); }
       .patient-dashboard .staff-topline, .patient-dashboard .staff-welcome, .patient-dashboard #staffArea, .patient-dashboard #adminArea, .patient-dashboard #setupNotice { display: none !important; }
       .patient-dashboard .sidebar-health-note { display: block; }
       .dashboard-motion { animation: dashboardRise .5s both; }
       .patient-dashboard .patient-welcome { animation: dashboardRise .55s .04s both; }
-      .patient-dashboard .patient-quick-links { animation: dashboardRise .55s .1s both; }
+      .patient-dashboard .patient-summary { animation: dashboardRise .55s .1s both; }
       .patient-dashboard .patient-dashboard-grid > .panel { animation: dashboardRise .5s .16s both; }
       @keyframes dashboardRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
       @media (max-width: 850px) {
@@ -136,13 +152,14 @@
         .patient-dashboard .patient-topbar { justify-content: space-between; margin-bottom: 8px; }
         .patient-dashboard .patient-mobile-brand { display: flex; }
         .patient-dashboard .patient-topbar .topbar-meta { display: none; }
-        .patient-dashboard .patient-welcome { min-height: 176px; margin: 0; padding: 20px; }
+        .patient-dashboard .patient-welcome { min-height: 204px; margin: 0; padding: 24px; }
         .patient-dashboard .patient-welcome-copy { max-width: 58%; }
         .patient-dashboard .patient-welcome h2 { font-size: clamp(24px,5vw,34px); }
-        .patient-dashboard .patient-quick-links { gap: 8px; padding: 6px; }
-        .patient-dashboard .patient-quick-links a { min-height: 58px; gap: 8px; padding: 8px; font-size: 11px; }
-        .patient-dashboard .patient-quick-links .fa-solid { font-size: 18px; }
-        .patient-dashboard .patient-dashboard-grid { grid-template-columns: 1fr 1fr; }
+        .patient-dashboard .patient-summary { gap: 9px; }
+        .patient-dashboard .patient-summary-card { padding: 12px; }
+        .patient-dashboard .patient-hero-actions { display: none; }
+        .patient-dashboard .patient-quick-links { display: grid; gap: 10px; }
+        .patient-dashboard .patient-dashboard-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
       }
       @media (max-width: 560px) {
         .patient-dashboard.patient-male-dashboard { background: #e8f4ff url("../male%20dashboard%20bg%20mobile.jpg") center top / 100% auto no-repeat; }
@@ -152,30 +169,54 @@
         .patient-dashboard .patient-profile { font-size: 12px; }
         .patient-dashboard .patient-profile > span:last-child { display: none; }
         .patient-dashboard .patient-avatar { width: 30px; height: 30px; }
-        .patient-dashboard .patient-welcome { min-height: 148px; padding: 15px; }
-        .patient-dashboard .patient-welcome-copy { max-width: 62%; }
-        .patient-dashboard .patient-welcome h2 { font-size: 24px; }
-        .patient-dashboard .patient-welcome p { font-size: 11px; line-height: 1.45; }
-        .patient-dashboard .patient-quick-links { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; margin: 9px 0 12px; padding: 4px; }
-        .patient-dashboard .patient-quick-links a { min-height: 63px; flex-direction: column; justify-content: center; gap: 4px; padding: 5px 2px; text-align: center; font-size: 10px; }
-        .patient-dashboard .patient-quick-links .fa-solid { font-size: 18px; }
+        .patient-dashboard .patient-topbar { margin-bottom: 5px; }
+        .patient-dashboard .patient-welcome { min-height: 174px; padding: 17px; }
+        .patient-dashboard .patient-welcome::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,rgba(239,248,255,.98) 0%,rgba(239,248,255,.9) 42%,rgba(239,248,255,.18) 100%); pointer-events: none; }
+        .patient-dashboard .patient-welcome-copy { max-width: 68%; }
+        .patient-dashboard .patient-eyebrow { margin-bottom: 6px; font-size: 8px; }
+        .patient-dashboard .patient-welcome h2 { font-size: clamp(22px,6.2vw,27px); }
+        .patient-dashboard .patient-welcome p { max-width: 27ch; margin-top: 7px; font-size: 11px; line-height: 1.45; }
+        .patient-dashboard .patient-hero-actions { margin-top: 10px; }
+        .patient-dashboard .patient-hero-actions a { min-height: 32px; padding: 0 10px; font-size: 10px; }
+        .patient-dashboard .patient-summary { gap: 6px; margin: 9px 0 11px; }
+        .patient-dashboard .patient-summary-card { min-height: 75px; flex-direction: column; justify-content: center; gap: 4px; padding: 7px 4px; text-align: center; }
+        .patient-dashboard .patient-summary-icon { width: 27px; height: 27px; flex-basis: 27px; border-radius: 9px; font-size: 12px; }
+        .patient-dashboard .patient-summary-value { max-width: 100%; font-size: 15px; }
+        .patient-dashboard .patient-summary-label { margin-top: 0; font-size: 9px; line-height: 1.2; }
+        .patient-dashboard .patient-quick-links { gap: 7px; margin: 0 0 11px; }
+        .patient-dashboard .patient-quick-links a { min-height: 68px; gap: 8px; padding: 9px; }
+        .patient-dashboard .patient-quick-links .quick-link-icon { width: 35px; height: 35px; flex-basis: 35px; border-radius: 11px; font-size: 15px; }
+        .patient-dashboard .patient-quick-link-copy strong { font-size: 11px; }
+        .patient-dashboard .patient-quick-link-copy small { font-size: 9px; }
+        .patient-dashboard .patient-quick-links .quick-link-arrow { font-size: 11px; }
         .patient-dashboard .patient-dashboard-grid { grid-template-columns: 1fr; gap: 10px; }
         .patient-dashboard .patient-hospitals-panel { grid-column: auto; }
         .patient-dashboard .patient-hospital-list { grid-template-columns: 1fr; }
         .patient-dashboard .panel-heading h2 { font-size: 14px; }
-        .patient-dashboard .patient-dashboard-grid .panel { padding: 14px; }
+        .patient-dashboard .patient-dashboard-grid .panel { padding: 15px; }
+        .patient-dashboard .patient-dashboard-grid .panel-copy { margin-bottom: 10px; line-height: 1.45; }
+        .patient-dashboard .patient-dashboard-grid .field-label { margin-top: 10px; margin-bottom: 5px; }
+        .patient-dashboard .patient-dashboard-grid .queue-select, .patient-dashboard .patient-dashboard-grid .queue-input { min-height: 44px; }
         .patient-dashboard .logout { min-height: 34px; padding: 0 10px; font-size: 11px; }
       }
+      @media (min-width: 851px) {
+        .patient-dashboard .queue-sidebar { padding-right: 16px; padding-left: 16px; }
+        .patient-dashboard .queue-main { padding-top: 22px; }
+        .patient-dashboard .patient-summary-card { min-height: 82px; }
+      }
       @media (prefers-reduced-motion: reduce) {
-        .dashboard-motion, .patient-dashboard .patient-welcome, .patient-dashboard .patient-quick-links, .patient-dashboard .patient-dashboard-grid > .panel { animation: none !important; }
-        .sidebar-nav a, .patient-quick-links a { transition: none !important; }
+        .dashboard-motion, .patient-dashboard .patient-welcome, .patient-dashboard .patient-summary, .patient-dashboard .patient-quick-links, .patient-dashboard .patient-dashboard-grid > .panel { animation: none !important; }
+        .sidebar-nav a, .patient-quick-links a, .patient-summary-card, .patient-hero-actions a { transition: none !important; }
       }
     </style>
   </head>
   <body>
     <main class="queue-app">
       <aside class="queue-sidebar">
-        <div class="queue-brand"><span class="brand-mark"><img src="../logo1.png" alt="Sajilo Care" /></span></div>
+        <a class="queue-brand" href="dashboard.html" aria-label="SajiloCare dashboard">
+          <img src="../logo2.png" alt="" />
+          <span>Sajilo<span>Care</span></span>
+        </a>
         <p class="sidebar-note">A clearer hospital visit starts with knowing where you are in line.</p>
         <nav class="sidebar-nav patient-sidebar-nav" aria-label="Patient dashboard navigation">
           <a class="active" href="#patientHome"><i class="fa-solid fa-house" aria-hidden="true"></i> Dashboard</a>
@@ -206,15 +247,32 @@
         </header>
         <section id="patientHome" class="patient-welcome">
           <div class="patient-welcome-copy">
+            <p class="patient-eyebrow">Your SajiloCare dashboard</p>
             <h2>Welcome back,<span id="patientGreetingName">Patient</span></h2>
-            <p>Take care of your health, always.</p>
+            <p>Your queue, appointments, and care updates in one place.</p>
+            <div class="patient-hero-actions">
+              <a href="#book-appointment"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Book a token</a>
+              <a href="#schedule-appointment"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Find an appointment</a>
+            </div>
           </div>
         </section>
+        <section class="patient-summary" aria-label="Your care summary">
+          <a class="patient-summary-card" href="#queue-status">
+            <span class="patient-summary-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span>
+            <span><strong id="activeTokenCount" class="patient-summary-value">—</strong><small id="activeTokenLabel" class="patient-summary-label">Active queue tokens</small></span>
+          </a>
+          <a class="patient-summary-card" href="#myAppointments">
+            <span class="patient-summary-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+            <span><strong id="appointmentCount" class="patient-summary-value">—</strong><small id="appointmentCountLabel" class="patient-summary-label">Scheduled visits</small></span>
+          </a>
+          <a class="patient-summary-card" href="#patient-notifications">
+            <span class="patient-summary-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+            <span><strong id="unreadNotificationCount" class="patient-summary-value">—</strong><small id="unreadNotificationLabel" class="patient-summary-label">Recent unread updates</small></span>
+          </a>
+        </section>
         <nav class="patient-quick-links" aria-label="Quick actions">
-          <a href="#book-appointment"><i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Book a<br />queue token</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
-          <a href="#schedule-appointment"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i><span>Schedule<br />appointment</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
-          <a href="#queue-status"><i class="fa-solid fa-people-group" aria-hidden="true"></i><span>Check queue<br />status</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
-          <a href="#patient-notifications"><i class="fa-solid fa-bell" aria-hidden="true"></i><span>View<br />notifications</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+          <a href="#book-appointment"><span class="quick-link-icon"><i class="fa-solid fa-ticket" aria-hidden="true"></i></span><span class="patient-quick-link-copy"><strong>Join today's queue</strong><small>Choose a hospital service and request a token.</small></span><i class="fa-solid fa-arrow-right quick-link-arrow" aria-hidden="true"></i></a>
+          <a href="#schedule-appointment"><span class="quick-link-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span><span class="patient-quick-link-copy"><strong>Plan a visit</strong><small>See available appointment times.</small></span><i class="fa-solid fa-arrow-right quick-link-arrow" aria-hidden="true"></i></a>
         </nav>
         <section class="welcome staff-welcome">
           <h2 id="welcomeName">Loading your dashboard…</h2>

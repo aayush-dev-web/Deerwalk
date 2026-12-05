@@ -34,11 +34,11 @@ function updatePasswordRequirements() {
       (metRules >= 3 ? 1 : 0) +
       (metRules === 5 ? 1 : 0)
     ));
-  const isStrong = metRules === 5;
+  const isAcceptable = score >= 2;
   const strengthMeter = document.querySelector(".password-strength");
   strengthMeter.dataset.strength = String(score);
   strengthMeter.setAttribute("aria-valuenow", String(score));
-  if (isStrong) {
+  if (isAcceptable) {
     password.classList.remove("invalid");
     passwordError.textContent = "";
   }
@@ -55,7 +55,9 @@ form.addEventListener("submit", async (event) => {
   password.classList.remove("invalid");
   confirmPassword.classList.remove("invalid");
 
-  if (!Object.values(passwordRules).every((passes) => passes(password.value))) {
+  updatePasswordRequirements();
+  const passwordScore = Number(document.querySelector(".password-strength").dataset.strength);
+  if (passwordScore < 2) {
     passwordError.textContent = "Choose a stronger password.";
     password.classList.add("invalid");
     return;

@@ -63,6 +63,10 @@ function updatePasswordMeter() {
   const meter = newPasswordGroup.querySelector(".password-strength");
   meter.dataset.strength = String(score);
   meter.setAttribute("aria-valuenow", String(score));
+  if (score >= 2) {
+    newPasswordInput.classList.remove("invalid");
+    newPasswordError.textContent = "";
+  }
 }
 
 function setLoading(loading, label) {
@@ -138,11 +142,12 @@ async function verifyRecoveryCode() {
 
 async function updatePassword() {
   const password = newPasswordInput.value;
-  const passwordIsStrong = passwordRules.every((rule) => rule(password));
+  updatePasswordMeter();
+  const passwordScore = Number(newPasswordGroup.querySelector(".password-strength").dataset.strength);
   const passwordValid = setFieldError(
     newPasswordInput,
     newPasswordError,
-    passwordIsStrong ? "" : "Choose a stronger password."
+    passwordScore >= 2 ? "" : "Choose a stronger password."
   );
   const confirmationValid = setFieldError(
     confirmPasswordInput,

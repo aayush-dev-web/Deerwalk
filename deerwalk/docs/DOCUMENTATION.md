@@ -32,8 +32,10 @@ Gender is an optional patient profile detail; the choices are Female, Male, and 
 1. In Supabase, create a project and open **SQL Editor → New query**.
 2. Open the root [`supabase.sql`](../supabase.sql), copy the entire file into the query, and run it. It creates the profile, hospital, service, membership, staff-request, counter, and queue tables; policies; and queue RPC functions. It is safe to re-run. The same script is also kept at [`database/supabase.sql`](../database/supabase.sql) for the existing database folder.
 3. If the original `supabase.sql` was already run before appointments and notifications were added, run the separate root-level [`supabase-features.sql`](../supabase-features.sql) migration once. This adds appointment scheduling, in-app notifications, their access policies, and the required database functions without replacing existing data. It is safe to re-run.
-4. This is a static frontend using Supabase Auth and Postgres as its backend. There is no separate API server to deploy. The frontend needs the project URL and a publishable/anon key only; never put a service-role or secret key in browser code.
-5. In **Authentication → URL Configuration**, set the local Site URL while developing and add the exact local and deployed URLs to the redirect allow-list. For example:
+4. To add sample hospital and service data, run [`supabase-demo-data.sql`](../supabase-demo-data.sql). It inserts or updates one clearly named demo hospital and three example services; remove or rename these demo records before using a production directory.
+5. To check that the tables and RPC functions exist, run [`supabase-verify.sql`](../supabase-verify.sql). All expected entries in the `installed` column should be `true`.
+6. This is a static frontend using Supabase Auth and Postgres as its backend. There is no separate API server to deploy. The frontend needs the project URL and a publishable/anon key only; never put a service-role or secret key in browser code.
+7. In **Authentication → URL Configuration**, set the local Site URL while developing and add the exact local and deployed URLs to the redirect allow-list. For example:
 
    ```text
    Site URL: http://localhost:5500
@@ -41,11 +43,25 @@ Gender is an optional patient profile detail; the choices are Female, Male, and 
    Redirect URL: https://your-app-name.onrender.com/**
    ```
 
-6. In **Authentication → Providers → Email**, enable email/password signup and email confirmation. Set the email OTP length to **6**.
-7. In **Authentication → Email Templates**, set both **Confirm signup** and **Reset Password** to include the Supabase token, for example `Your SajiloCare code is {{ .Token }}`. Keep the matching Supabase OTP email template type.
-8. Configure custom SMTP in **Authentication → SMTP Settings** before relying on delivery to personal inboxes. Use an SMTP provider's credentials; never add them to frontend code or this repository.
-9. Set the Supabase password policy to match the frontend: at least 12 characters with uppercase, lowercase, a number, and a symbol.
-10. Password reset codes are sent to the email address entered on the recovery page. Phone-number login can be used with password when a verified phone number is configured for the account.
+8. In **Authentication → Providers → Email**, enable email/password signup and email confirmation. Set the email OTP length to **6**.
+9. Configure a custom SMTP provider before editing templates. Supabase's default email service does not allow custom template editing and is rate-limited; it uses the default confirmation link. One option is Resend: verify a domain you own in Resend, create an API key, then open **Authentication → Emails → SMTP Settings** in Supabase and enter your sender email/name with host `smtp.resend.com`, port `465`, username `resend`, and the API key as the SMTP password. Keep the API key in Supabase only; never put it in frontend code.
+10. After custom SMTP is enabled, open **Authentication → Emails → Confirm signup**. Switch from **Preview** to **Source** and make the message send a code by including `{{ .Token }}`. Do not use only `{{ .ConfirmationURL }}`; that sends a clickable link instead. For example:
+
+   ```html
+   <h2>Verify your SajiloCare account</h2>
+   <p>Your six-digit verification code is: <strong>{{ .Token }}</strong></p>
+   ```
+
+11. In **Authentication → Emails → Reset Password**, likewise include `{{ .Token }}` rather than only `{{ .ConfirmationURL }}` so the in-page recovery flow receives a code:
+
+   ```html
+   <h2>Reset your SajiloCare password</h2>
+   <p>Your six-digit password reset code is: <strong>{{ .Token }}</strong></p>
+   ```
+
+   Keep the template’s Supabase-generated token value exactly as `{{ .Token }}`. Signup verification now stays on the account-creation page; password recovery requests and verifies its code on the forgot-password page.
+12. Set the Supabase minimum password length to at least 8 characters. The signup and password recovery forms accept passwords once the strength meter reaches two of four bars; if Supabase is configured with stricter character requirements, it can still reject a password after the form accepts it. Longer, unique passwords are strongly recommended.
+13. Password reset codes are sent to the email address entered on the recovery page. Phone-number login can be used with password when a verified phone number is configured for the account.
 
 The frontend verifies the Supabase-issued code using `verifyOtp`; it does not generate or store verification codes itself. A code is unique to the signup or password-reset request—there is no fixed demo code.
 
@@ -77,6 +93,7 @@ Patients can request tokens only for active hospitals and active services. Token
 2. Create a Patient account with an email inbox you can access, then enter the six-digit code sent by Supabase.
 3. Sign in at `http://localhost:5500/pages/login.html`. The dashboard uses the profile's saved gender to choose its patient background.
 4. Add at least one active hospital and service using the SQL above before testing a queue token. The app cannot return real hospital or queue data until these rows exist.
+5. To test appointments, select a service, choose a future date and an available time, then book. Check **My appointments** and **Notifications** after booking.
 
 ## Provision staff and administrators
 
@@ -198,7 +215,7 @@ login.html                     Legacy login redirect
 pages/
   login.html                   SajiloCare sign-in
   signup.html                  Patient registration
-  verify-email.html            Six-digit signup code
+  verify-email.html            Redirects legacy signup links to inline verification
   forgot-password.html         Password recovery request
   reset-password.html          New password form
   terms.html                   Terms and privacy information
@@ -206,10 +223,11 @@ pages/
 css/styles.css                 Shared authentication styling
 supabase.sql                    Easy-to-find Supabase setup script
 supabase-features.sql           Upgrade for appointment and notification features
+supabase-demo-data.sql          Optional demo hospital and service records
+supabase-verify.sql             SQL setup verification queries
 js/
   app.js                       Login and OAuth
   signup.js                    Patient registration
-  verify-email.js              Signup code verification
   dashboard.js                 Role-specific queue workflows
 database/supabase.sql           Schema, RLS, and queue functions
 docs/DOCUMENTATION.md           Setup and operating guide

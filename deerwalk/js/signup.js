@@ -17,6 +17,19 @@ const terms = document.querySelector("#termsAccepted");
 const submitButton = document.querySelector("#submitButton");
 const submitText = document.querySelector("#submitText");
 const message = document.querySelector("#formMessage");
+const signupTitle = document.querySelector("#signupTitle");
+const signupSubtitle = document.querySelector("#signupSubtitle");
+const signupSwitch = document.querySelector("#signupSwitch");
+const verificationPanel = document.querySelector("#signupVerification");
+const verificationForm = document.querySelector("#signupVerificationForm");
+const verificationCode = document.querySelector("#signupVerificationCode");
+const verificationCodeError = document.querySelector("#signupVerificationCodeError");
+const verifySignupButton = document.querySelector("#verifySignupButton");
+const verifySignupText = document.querySelector("#verifySignupText");
+const resendSignupCode = document.querySelector("#resendSignupCode");
+const verificationMessage = document.querySelector("#signupVerificationMessage");
+let verificationEmail = "";
+let verificationLoading = false;
 const passwordRules = {
   length: (value) => value.length >= 12,
   upper: (value) => /[A-Z]/.test(value),
@@ -34,6 +47,92 @@ function setError(input, errorElement, text) {
   errorElement.textContent = text;
   input.classList.toggle("invalid", Boolean(text));
   return !text;
+}
+
+function setVerificationMessage(text, type = "") {
+  verificationMessage.textContent = text;
+  verificationMessage.className = `form-message ${type}`.trim();
+}
+
+function showSignupVerification(targetEmail) {
+  verificationEmail = targetEmail;
+  form.hidden = true;
+  signupSwitch.hidden = true;
+  message.textContent = "";
+  signupTitle.textContent = "Verify your email";
+  signupSubtitle.textContent = `Enter the six-digit code sent to ${targetEmail}.`;
+  verificationPanel.hidden = false;
+  verificationCode.focus();
+}
+
+async function verifySignupEmail(event) {
+  event.preventDefault();
+  if (verificationLoading) return;
+  const token = verificationCode.value.trim();
+  setVerificationMessage("");
+  if (!verificationEmail) {
+    setVerificationMessage("Create your account first to request a verification code.", "error");
+    return;
+  }
+  if (!/^\d{6}$/.test(token)) {
+    setError(verificationCode, verificationCodeError, "Enter the six-digit code from your email.");
+    return;
+  }
+
+  verificationLoading = true;
+  verifySignupButton.disabled = true;
+  resendSignupCode.disabled = true;
+  verifySignupText.textContent = "Verifying...";
+  try {
+    const { data, error } = await supabaseClient.auth.verifyOtp({
+      email: verificationEmail,
+      token,
+      type: "signup"
+    });
+    if (error) throw error;
+    sessionStorage.removeItem("signupEmail");
+    if (!data.session) {
+      setVerificationMessage("Email verified. Sign in to continue.", "success");
+      window.location.href = "login.html";
+      return;
+    }
+    setVerificationMessage("Email verified. Opening your dashboard...", "success");
+    window.location.href = "dashboard.html";
+  } catch (error) {
+    setVerificationMessage(error.message || "Could not verify this code.", "error");
+  } finally {
+    verificationLoading = false;
+    verifySignupButton.disabled = false;
+    resendSignupCode.disabled = false;
+    verifySignupText.textContent = "Verify and create account";
+  }
+}
+
+async function resendSignupVerificationCode() {
+  if (verificationLoading) return;
+  if (!verificationEmail) {
+    setVerificationMessage("Create your account first to request a verification code.", "error");
+    return;
+  }
+
+  verificationLoading = true;
+  verifySignupButton.disabled = true;
+  resendSignupCode.disabled = true;
+  setVerificationMessage("");
+  try {
+    const { error } = await supabaseClient.auth.resend({
+      type: "signup",
+      email: verificationEmail
+    });
+    if (error) throw error;
+    setVerificationMessage("A new verification code has been sent.", "success");
+  } catch (error) {
+    setVerificationMessage(error.message || "Could not resend the verification code.", "error");
+  } finally {
+    verificationLoading = false;
+    verifySignupButton.disabled = false;
+    resendSignupCode.disabled = false;
+  }
 }
 
 document.querySelector("#togglePassword").addEventListener("click", (event) => {
@@ -55,17 +154,29 @@ function updatePasswordRequirements() {
       (metRules >= 3 ? 1 : 0) +
       (metRules === 5 ? 1 : 0)
     ));
-  const isStrong = metRules === 5;
+  const strengthColors = ["", "#e45858", "#ed9148", "#e4c84e", "#35a9f5"];
+  const isAcceptable = score >= 2;
   const strengthMeter = document.querySelector(".password-strength");
   strengthMeter.dataset.strength = String(score);
   strengthMeter.setAttribute("aria-valuenow", String(score));
-  if (isStrong) {
+  [...strengthMeter.children].forEach((bar, index) => {
+    bar.style.backgroundColor = index < score ? strengthColors[score] : "";
+  });
+  if (isAcceptable) {
     password.classList.remove("invalid");
     document.querySelector("#passwordError").textContent = "";
   }
 }
 
 password.addEventListener("input", updatePasswordRequirements);
+verificationCode.addEventListener("input", () => {
+  verificationCode.value = verificationCode.value.replace(/\D/g, "").slice(0, 6);
+  setError(verificationCode, verificationCodeError, "");
+});
+verificationForm.addEventListener("submit", verifySignupEmail);
+resendSignupCode.addEventListener("click", resendSignupVerificationCode);
+const pendingSignupEmail = sessionStorage.getItem("signupEmail");
+if (pendingSignupEmail) showSignupVerification(pendingSignupEmail);
 
 accountTypeOptions.forEach((option) => option.addEventListener("change", () => {
   const isHospitalStaff = option.value === "hospital_staff" && option.checked;
@@ -98,7 +209,9 @@ form.addEventListener("submit", async (event) => {
 
   const nameValid = setError(fullName, document.querySelector("#nameError"), fullName.value.trim().length >= 2 ? "" : "Enter your full name.");
   const emailValid = setError(email, document.querySelector("#emailError"), /^\S+@\S+\.\S+$/.test(email.value.trim()) ? "" : "Enter a valid email address.");
-  const passwordValid = setError(password, document.querySelector("#passwordError"), Object.values(passwordRules).every((passes) => passes(password.value)) ? "" : "Choose a stronger password.");
+  updatePasswordRequirements();
+  const passwordScore = Number(document.querySelector(".password-strength").dataset.strength);
+  const passwordValid = setError(password, document.querySelector("#passwordError"), passwordScore >= 2 ? "" : "Choose a stronger password.");
   const confirmValid = setError(confirmPassword, document.querySelector("#confirmError"), confirmPassword.value === password.value && confirmPassword.value ? "" : "Passwords do not match.");
   const selectedAccountType = document.querySelector('input[name="accountType"]:checked').value;
   const isHospitalStaff = selectedAccountType === "hospital_staff";
@@ -134,11 +247,13 @@ form.addEventListener("submit", async (event) => {
 
     if (error) throw error;
     if (data.session) {
+      sessionStorage.removeItem("signupEmail");
       setMessage("Account created. Redirecting...", "success");
       window.location.href = "dashboard.html";
     } else {
-      sessionStorage.setItem("signupEmail", email.value.trim());
-      window.location.href = "verify-email.html";
+      const signupEmail = email.value.trim().toLowerCase();
+      sessionStorage.setItem("signupEmail", signupEmail);
+      showSignupVerification(signupEmail);
     }
   } catch (error) {
     setMessage(error.message || "Could not create your account.", "error");

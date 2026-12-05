@@ -62,6 +62,11 @@ function setMessage(element, text, type = "") {
   element.className = `queue-message ${type}`.trim();
 }
 
+function updatePatientSummary(valueId, labelId, value, label) {
+  byId(valueId).textContent = String(value);
+  byId(labelId).textContent = label;
+}
+
 function showError(error, element = byId("globalMessage")) {
   console.error(error);
   setMessage(element, error.message || "Something went wrong. Please try again.", "error");
@@ -387,6 +392,14 @@ async function refreshPatientTokens() {
     .order("created_at", { ascending: false });
   if (error) throw error;
 
+  const activeTokens = data.filter((token) => ["waiting", "called"].includes(token.status));
+  updatePatientSummary(
+    "activeTokenCount",
+    "activeTokenLabel",
+    activeTokens.length,
+    activeTokens.length === 1 ? "Active queue token" : "Active queue tokens"
+  );
+
   const list = byId("patientTokens");
   list.replaceChildren();
   if (!data.length) {
@@ -400,14 +413,31 @@ async function refreshPatientTokens() {
 }
 
 async function refreshPatientAppointments() {
-  const { data, error } = await supabaseClient
+  const [appointmentsResult, scheduledCountResult] = await Promise.all([
+    supabaseClient
     .from("appointments")
     .select("id, patient_name, appointment_date, appointment_time, status, departments(name, hospitals(name, timezone))")
     .eq("patient_id", currentUser.id)
     .order("appointment_date", { ascending: false })
     .order("appointment_time", { ascending: false })
-    .limit(20);
-  if (error) throw error;
+    .limit(20),
+    supabaseClient
+      .from("appointments")
+      .select("id", { count: "exact", head: true })
+      .eq("patient_id", currentUser.id)
+      .eq("status", "scheduled")
+  ]);
+  if (appointmentsResult.error) throw appointmentsResult.error;
+  if (scheduledCountResult.error) throw scheduledCountResult.error;
+
+  const { data } = appointmentsResult;
+  const scheduledCount = scheduledCountResult.count || 0;
+  updatePatientSummary(
+    "appointmentCount",
+    "appointmentCountLabel",
+    scheduledCount,
+    scheduledCount === 1 ? "Scheduled visit" : "Scheduled visits"
+  );
 
   const list = byId("patientAppointments");
   list.replaceChildren();
@@ -465,6 +495,12 @@ async function refreshNotifications() {
   const list = byId("patientNotifications");
   list.replaceChildren();
   const unreadCount = data.filter((notification) => !notification.read_at).length;
+  updatePatientSummary(
+    "unreadNotificationCount",
+    "unreadNotificationLabel",
+    unreadCount,
+    unreadCount === 1 ? "Recent unread update" : "Recent unread updates"
+  );
   const badge = byId("notificationCount");
   badge.textContent = String(unreadCount);
   badge.hidden = unreadCount === 0;

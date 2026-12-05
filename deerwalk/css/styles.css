@@ -292,7 +292,7 @@ button { cursor: pointer; }
 .check-row input:focus-visible + .custom-check { outline: 3px solid rgba(53,169,245,.30); outline-offset: 2px; }
 
 .password-strength { display: flex; gap: 6px; height: 4px; margin: -7px 0 12px; }
-.password-strength span { flex: 1; border-radius: 999px; background: #e1e8ef; transition: background-color .2s ease; }
+.password-strength span { flex: 1; border-radius: 999px; background: #e1e8ef; }
 .password-strength[data-strength="1"] span:nth-child(-n+1) { background: #e45858; }
 .password-strength[data-strength="2"] span:nth-child(-n+2) { background: #ed9148; }
 .password-strength[data-strength="3"] span:nth-child(-n+3) { background: #e4c84e; }

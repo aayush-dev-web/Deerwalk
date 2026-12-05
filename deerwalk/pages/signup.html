@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="../css/styles.css?v=27" />
+    <link rel="stylesheet" href="../css/styles.css?v=28" />
   </head>
   <body class="signup-page user-signup-page">
     <main class="auth-shell">
@@ -23,8 +23,8 @@
         <a class="mobile-brand brand-link" href="login.html"><img class="brand-logo" src="../logo1.png" alt="Sajilo Care" /></a>
         <div class="auth-card">
           <header class="form-header">
-            <h2>Create account</h2>
-            <p>Choose how you will use Sajilo Care to create the right account.</p>
+            <h2 id="signupTitle">Create account</h2>
+            <p id="signupSubtitle">Choose how you will use Sajilo Care to create the right account.</p>
           </header>
 
           <form id="signupForm" novalidate>
@@ -105,13 +105,30 @@
             <button id="submitButton" class="submit-button" type="submit"><span id="submitText">Create account</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
           </form>
 
-          <p class="switch-copy">Already have an account? <a class="text-button strong" href="login.html">Sign in</a></p>
+          <section id="signupVerification" hidden>
+            <form id="signupVerificationForm" novalidate>
+              <div class="field-group">
+                <label for="signupVerificationCode">Six-digit verification code</label>
+                <div class="input-wrap">
+                  <i class="fa-solid fa-key" aria-hidden="true"></i>
+                  <input id="signupVerificationCode" class="otp-input" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required />
+                </div>
+                <span class="field-error" id="signupVerificationCodeError"></span>
+              </div>
+              <button id="verifySignupButton" class="submit-button" type="submit"><span id="verifySignupText">Verify and create account</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+            </form>
+            <p class="switch-copy">Didn't receive a code? <button id="resendSignupCode" class="text-button strong" type="button">Send a new code</button></p>
+            <p id="signupVerificationMessage" class="form-message" role="status" aria-live="polite"></p>
+            <p class="switch-copy"><a class="text-button strong" href="login.html">Back to sign in</a></p>
+          </section>
+
+          <p id="signupSwitch" class="switch-copy">Already have an account? <a class="text-button strong" href="login.html">Sign in</a></p>
           <div id="formMessage" class="form-message" role="status" aria-live="polite"></div>
         </div>
       </section>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <script src="../js/signup.js"></script>
+    <script src="../js/signup.js?v=5"></script>
   </body>
 </html>

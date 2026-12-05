@@ -342,15 +342,18 @@ begin
     raise exception 'Sign in to cancel an appointment.';
   end if;
 
-  select a, h.timezone into v_appointment, v_timezone
+  select a.* into v_appointment
   from public.appointments a
   join public.departments d on d.id = a.department_id
-  join public.hospitals h on h.id = d.hospital_id
   where a.id = p_appointment_id and a.patient_id = v_user_id
   for update of a;
   if not found then
     raise exception 'Appointment not found.';
   end if;
+  select h.timezone into v_timezone
+  from public.departments d
+  join public.hospitals h on h.id = d.hospital_id
+  where d.id = v_appointment.department_id;
   if v_appointment.status <> 'scheduled' then
     raise exception 'Only scheduled appointments can be cancelled.';
   end if;
@@ -387,15 +390,18 @@ begin
     raise exception 'Sign in to update an appointment.';
   end if;
 
-  select a, h.timezone into v_appointment, v_timezone
+  select a.* into v_appointment
   from public.appointments a
   join public.departments d on d.id = a.department_id
-  join public.hospitals h on h.id = d.hospital_id
   where a.id = p_appointment_id
   for update of a;
   if not found then
     raise exception 'Appointment not found.';
   end if;
+  select h.timezone into v_timezone
+  from public.departments d
+  join public.hospitals h on h.id = d.hospital_id
+  where d.id = v_appointment.department_id;
   if not public.user_has_department_access(v_appointment.department_id) then
     raise exception 'You are not authorized to update this appointment.';
   end if;
