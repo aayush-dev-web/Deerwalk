@@ -1,74 +1,132 @@
 const SUPABASE_URL = "https://mckdrmiixvuhplcoewqb.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QM8HB14Ze8CXzwRHK0CpWg_ogEL3AFk";
-
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const form = document.querySelector("#authForm");
-const formTitle = document.querySelector("#formTitle");
-const formSubtitle = document.querySelector("#formSubtitle");
 const submitText = document.querySelector("#submitText");
 const submitButton = document.querySelector("#submitButton");
 const switchModeButton = document.querySelector("#switchMode");
-const switchPrompt = document.querySelector("#switchPrompt");
-const forgotPasswordButton = document.querySelector("#forgotPassword");
 const passwordInput = document.querySelector("#password");
-const emailInput = document.querySelector("#email");
+const identifierInput = document.querySelector("#email");
 const emailError = document.querySelector("#emailError");
 const passwordError = document.querySelector("#passwordError");
 const formMessage = document.querySelector("#formMessage");
 const togglePassword = document.querySelector("#togglePassword");
+const forgotPasswordButton = document.querySelector("#forgotPassword");
+const selectedRole = () => document.querySelector('input[name="loginAccountType"]:checked').value;
 
-let isSignUp = false;
+let isLoading = false;
 
 function setMessage(message, type = "") {
   formMessage.textContent = message;
   formMessage.className = `form-message ${type}`.trim();
 }
 
-function setLoading(isLoading) {
-  submitButton.disabled = isLoading;
-  submitButton.querySelector("#submitText").textContent = isLoading
-    ? (isSignUp ? "Creating account..." : "Signing in...")
-    : (isSignUp ? "Create account" : "Sign in");
+function setLoading(loading, label) {
+  isLoading = loading;
+  submitButton.disabled = loading;
+  submitText.textContent = loading ? label : "Log in";
 }
 
-function validateEmail() {
-  const value = emailInput.value.trim();
-  if (!value) {
-    emailError.textContent = "Email address is required.";
-    emailInput.classList.add("invalid");
-    return false;
+function setFieldError(input, errorElement, message) {
+  errorElement.textContent = message;
+  input.classList.toggle("invalid", Boolean(message));
+  return !message;
+}
+
+function getIdentifier() {
+  return identifierInput.value.trim();
+}
+
+function validateIdentifier() {
+  const identifier = getIdentifier();
+  if (!identifier) {
+    setFieldError(identifierInput, emailError, "Enter your phone number or email.");
+    return null;
   }
-  if (!/^\S+@\S+\.\S+$/.test(value)) {
-    emailError.textContent = "Enter a valid email address.";
-    emailInput.classList.add("invalid");
-    return false;
+
+  if (identifier.includes("@")) {
+    if (!/^\S+@\S+\.\S+$/.test(identifier)) {
+      setFieldError(identifierInput, emailError, "Enter a valid email address.");
+      return null;
+    }
+    setFieldError(identifierInput, emailError, "");
+    return { type: "email", value: identifier.toLowerCase() };
   }
-  emailError.textContent = "";
-  emailInput.classList.remove("invalid");
-  return true;
+
+  if (!/^\+[1-9]\d{7,14}$/.test(identifier)) {
+    setFieldError(identifierInput, emailError, "Use an international phone number, including country code (for example, +977…).");
+    return null;
+  }
+  setFieldError(identifierInput, emailError, "");
+  return { type: "phone", value: identifier };
 }
 
 function validatePassword() {
   const value = passwordInput.value;
   if (!value) {
-    passwordError.textContent = "Password is required.";
-    passwordInput.classList.add("invalid");
+    setFieldError(passwordInput, passwordError, "Password is required.");
     return false;
   }
   if (value.length < 6) {
-    passwordError.textContent = "Password must contain at least 6 characters.";
-    passwordInput.classList.add("invalid");
+    setFieldError(passwordInput, passwordError, "Password must contain at least 6 characters.");
     return false;
   }
-  passwordError.textContent = "";
-  passwordInput.classList.remove("invalid");
+  setFieldError(passwordInput, passwordError, "");
   return true;
 }
 
-emailInput.addEventListener("input", () => {
-  if (emailInput.classList.contains("invalid")) validateEmail();
+async function validateAccountRole(userId) {
+  const { data: profile, error } = await supabaseClient
+    .from("profiles")
+    .select("account_role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!profile) throw new Error("Your Sajilo Care profile is not configured. Please contact the site administrator.");
+
+  const role = selectedRole();
+  const hasStaffAccess = profile.account_role === "staff" || profile.account_role === "admin";
+  if ((role === "staff" && !hasStaffAccess) || (role === "patient" && profile.account_role !== "patient")) {
+    const { error: signOutError } = await supabaseClient.auth.signOut();
+    if (signOutError) throw signOutError;
+    throw new Error(hasStaffAccess
+      ? "This is a hospital staff account. Select Hospital Staff to continue."
+      : "Staff access requires hospital authorization. You can sign in as a Patient / User while your request is pending.");
+  }
+}
+
+async function completeLogin(userId) {
+  await validateAccountRole(userId);
+  setMessage("Login successful. Opening your dashboard…", "success");
+  window.location.href = "dashboard.html";
+}
+
+function updateForgotPasswordVisibility() {
+  forgotPasswordButton.hidden = !getIdentifier().includes("@");
+}
+
+function getOAuthErrorFromUrl() {
+  const callbackUrl = new URL(window.location.href);
+  const callbackParams = new URLSearchParams(callbackUrl.hash.slice(1));
+  const errorDescription = callbackUrl.searchParams.get("error_description")
+    || callbackParams.get("error_description");
+  const errorCode = callbackUrl.searchParams.get("error")
+    || callbackParams.get("error");
+  if (!errorDescription && !errorCode) return null;
+
+  sessionStorage.removeItem("sajilocareOAuthRole");
+  callbackUrl.search = "";
+  callbackUrl.hash = "";
+  window.history.replaceState({}, document.title, callbackUrl.pathname);
+  return errorDescription || errorCode;
+}
+
+identifierInput.addEventListener("input", () => {
+  updateForgotPasswordVisibility();
+  if (identifierInput.classList.contains("invalid")) validateIdentifier();
 });
+
 passwordInput.addEventListener("input", () => {
   if (passwordInput.classList.contains("invalid")) validatePassword();
 });
@@ -80,43 +138,40 @@ togglePassword.addEventListener("click", () => {
   togglePassword.innerHTML = `<i class="fa-solid ${showing ? "fa-eye-slash" : "fa-eye"}" aria-hidden="true"></i>`;
 });
 
-switchModeButton.addEventListener("click", () => {
-  window.location.href = "signup.html";
+switchModeButton.addEventListener("click", (event) => {
+  event.preventDefault();
+  window.location.href = selectedRole() === "staff"
+    ? "signup.html?accountType=staff"
+    : "signup.html?accountType=patient";
+});
+
+document.querySelectorAll('input[name="loginAccountType"]').forEach((input) => {
+  input.addEventListener("change", () => {
+    const roleSwitch = document.querySelector("#loginRoleSwitch");
+    roleSwitch.classList.toggle("role-staff", input.value === "staff" && input.checked);
+    roleSwitch.classList.toggle("role-patient", input.value === "patient" && input.checked);
+    if (formMessage.textContent) setMessage("");
+  });
 });
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (isLoading) return;
   setMessage("");
 
-  const emailValid = validateEmail();
+  const identifier = validateIdentifier();
   const passwordValid = validatePassword();
-  if (!emailValid || !passwordValid) return;
+  if (!identifier || !passwordValid) return;
 
-  setLoading(true);
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
-
+  setLoading(true, "Logging in…");
   try {
-    if (isSignUp) {
-      const { data, error } = await supabaseClient.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin + window.location.pathname }
-      });
-
-      if (error) throw error;
-      if (data.session) {
-        setMessage("Account created. Redirecting...", "success");
-        window.location.href = "dashboard.html";
-      } else {
-        setMessage("Account created. Check your email to confirm it.", "success");
-      }
-    } else {
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      setMessage("Signed in successfully. Redirecting...", "success");
-      window.location.href = "dashboard.html";
-    }
+    const credentials = identifier.type === "email"
+      ? { email: identifier.value, password: passwordInput.value }
+      : { phone: identifier.value, password: passwordInput.value };
+    const { data, error } = await supabaseClient.auth.signInWithPassword(credentials);
+    if (error) throw error;
+    if (!data.user) throw new Error("Sign-in did not return an authenticated user. Try again.");
+    await completeLogin(data.user.id);
   } catch (error) {
     setMessage(error.message || "Something went wrong. Please try again.", "error");
   } finally {
@@ -126,16 +181,53 @@ form.addEventListener("submit", async (event) => {
 
 document.querySelectorAll("[data-provider]").forEach((button) => {
   button.addEventListener("click", async () => {
-    const provider = button.dataset.provider;
+    if (isLoading) return;
     setMessage("");
-    const { error } = await supabaseClient.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: window.location.origin + window.location.pathname }
-    });
-    if (error) setMessage(error.message, "error");
+    const role = selectedRole();
+    const redirectTo = new URL("login.html", window.location.href).toString();
+    isLoading = true;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    sessionStorage.setItem("sajilocareOAuthRole", role);
+    try {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: button.dataset.provider,
+        options: { redirectTo }
+      });
+      if (error) throw error;
+    } catch (error) {
+      sessionStorage.removeItem("sajilocareOAuthRole");
+      setMessage(error.message || "Google sign-in could not be started.", "error");
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      isLoading = false;
+    }
   });
 });
 
-supabaseClient.auth.getSession().then(({ data }) => {
-  if (data.session) window.location.href = "dashboard.html";
+const oauthCallbackError = getOAuthErrorFromUrl();
+if (oauthCallbackError) setMessage(`Google sign-in failed: ${oauthCallbackError}`, "error");
+
+supabaseClient.auth.getSession().then(async ({ data, error }) => {
+  if (error) throw error;
+  if (oauthCallbackError) return;
+  if (!data.session) {
+    sessionStorage.removeItem("sajilocareOAuthRole");
+    return;
+  }
+
+  const requestedRole = sessionStorage.getItem("sajilocareOAuthRole");
+  if (!requestedRole) {
+    window.location.href = "dashboard.html";
+    return;
+  }
+
+  sessionStorage.removeItem("sajilocareOAuthRole");
+  const roleOption = document.querySelector(`input[name="loginAccountType"][value="${requestedRole}"]`);
+  if (!roleOption) throw new Error("The selected account type is not available.");
+  roleOption.checked = true;
+  roleOption.dispatchEvent(new Event("change"));
+  await completeLogin(data.session.user.id);
+}).catch((error) => {
+  setMessage(error.message || "Could not check your login session.", "error");
 });

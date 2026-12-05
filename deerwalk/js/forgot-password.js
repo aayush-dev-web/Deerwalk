@@ -3,107 +3,193 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_QM8HB14Ze8CXzwRHK0CpWg_ogEL3AFk
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const form = document.querySelector("#resetForm");
-const email = document.querySelector("#email");
-const emailError = document.querySelector("#emailError");
+const identifierInput = document.querySelector("#email");
+const identifierError = document.querySelector("#emailError");
+const codeGroup = document.querySelector("#codeGroup");
+const codeInput = document.querySelector("#code");
+const codeError = document.querySelector("#codeError");
+const newPasswordGroup = document.querySelector("#newPasswordGroup");
+const newPasswordInput = document.querySelector("#newPassword");
+const newPasswordError = document.querySelector("#newPasswordError");
+const confirmPasswordGroup = document.querySelector("#confirmPasswordGroup");
+const confirmPasswordInput = document.querySelector("#confirmPassword");
+const confirmPasswordError = document.querySelector("#confirmPasswordError");
 const submitButton = document.querySelector("#submitButton");
 const submitText = document.querySelector("#submitText");
-const message = document.querySelector("#formMessage");
-const codeGroup = document.querySelector("#codeGroup");
-const code = document.querySelector("#code");
-const codeError = document.querySelector("#codeError");
 const resendButton = document.querySelector("#resendCode");
-let codeSent = false;
+const message = document.querySelector("#formMessage");
+const recoveryTitle = document.querySelector("#recoveryTitle");
+const recoverySubtitle = document.querySelector("#recoverySubtitle");
+const passwordRules = [
+  (value) => value.length >= 12,
+  (value) => /[A-Z]/.test(value),
+  (value) => /[a-z]/.test(value),
+  (value) => /\d/.test(value),
+  (value) => /[^A-Za-z0-9]/.test(value)
+];
+
+let recoveryStep = "request";
+let recoveryIdentifier = "";
+let isLoading = false;
 
 function setMessage(text, type = "") {
   message.textContent = text;
   message.className = `form-message ${type}`.trim();
 }
 
-email.addEventListener("input", () => {
-  email.classList.remove("invalid");
-  emailError.textContent = "";
+function setFieldError(input, errorElement, text) {
+  errorElement.textContent = text;
+  input.classList.toggle("invalid", Boolean(text));
+  return !text;
+}
+
+function validateIdentifier() {
+  const value = identifierInput.value.trim();
+  if (!value) {
+    setFieldError(identifierInput, identifierError, "Enter your email address.");
+    return null;
+  }
+  if (!/^\S+@\S+\.\S+$/.test(value)) {
+    setFieldError(identifierInput, identifierError, "Enter a valid email address.");
+    return null;
+  }
+  setFieldError(identifierInput, identifierError, "");
+  return { type: "email", value: value.toLowerCase() };
+}
+
+function updatePasswordMeter() {
+  const passed = passwordRules.filter((rule) => rule(newPasswordInput.value)).length;
+  const score = newPasswordInput.value.length ? Math.max(1, Math.min(4, Math.floor(passed * 4 / passwordRules.length))) : 0;
+  const meter = newPasswordGroup.querySelector(".password-strength");
+  meter.dataset.strength = String(score);
+  meter.setAttribute("aria-valuenow", String(score));
+}
+
+function setLoading(loading, label) {
+  isLoading = loading;
+  submitButton.disabled = loading;
+  resendButton.disabled = loading;
+  if (loading) submitText.textContent = label;
+}
+
+async function sendRecoveryCode() {
+  const identifier = validateIdentifier();
+  if (!identifier) return;
+  recoveryIdentifier = identifier.value;
+
+  setLoading(true, "Sending code…");
+  setMessage("");
+  try {
+    const result = await supabaseClient.auth.resetPasswordForEmail(recoveryIdentifier);
+    if (result.error) throw result.error;
+
+    recoveryStep = "verify";
+    identifierInput.readOnly = true;
+    codeGroup.hidden = false;
+    codeInput.required = true;
+    resendButton.hidden = false;
+    recoverySubtitle.textContent = `Enter the six-digit code sent to ${recoveryIdentifier}.`;
+    submitText.textContent = "Verify code";
+    setMessage(`A verification code was sent to ${recoveryIdentifier}.`, "success");
+    codeInput.focus();
+  } catch (error) {
+    setMessage(error.message || "Could not send a password reset code.", "error");
+  } finally {
+    setLoading(false);
+    if (recoveryStep === "request") submitText.textContent = "Continue";
+  }
+}
+
+async function verifyRecoveryCode() {
+  const token = codeInput.value.trim();
+  if (!/^\d{6}$/.test(token)) {
+    setFieldError(codeInput, codeError, "Enter the six-digit code we sent you.");
+    return;
+  }
+  setLoading(true, "Verifying code…");
+  setMessage("");
+  try {
+    const { error } = await supabaseClient.auth.verifyOtp({
+      email: recoveryIdentifier,
+      token,
+      type: "recovery"
+    });
+    if (error) throw error;
+
+    recoveryStep = "password";
+    codeGroup.hidden = true;
+    codeInput.required = false;
+    resendButton.hidden = true;
+    newPasswordGroup.hidden = false;
+    confirmPasswordGroup.hidden = false;
+    newPasswordInput.required = true;
+    confirmPasswordInput.required = true;
+    recoveryTitle.textContent = "Create new password";
+    recoverySubtitle.textContent = "Choose a strong password for your Sajilo Care account.";
+    submitText.textContent = "Update password";
+    newPasswordInput.focus();
+  } catch (error) {
+    setMessage(error.message || "Could not verify this code.", "error");
+  } finally {
+    setLoading(false);
+    if (recoveryStep === "verify") submitText.textContent = "Verify code";
+  }
+}
+
+async function updatePassword() {
+  const password = newPasswordInput.value;
+  const passwordIsStrong = passwordRules.every((rule) => rule(password));
+  const passwordValid = setFieldError(
+    newPasswordInput,
+    newPasswordError,
+    passwordIsStrong ? "" : "Choose a stronger password."
+  );
+  const confirmationValid = setFieldError(
+    confirmPasswordInput,
+    confirmPasswordError,
+    confirmPasswordInput.value === password && confirmPasswordInput.value
+      ? ""
+      : "Passwords do not match."
+  );
+  if (!passwordValid || !confirmationValid) return;
+
+  setLoading(true, "Updating password…");
+  setMessage("");
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password });
+    if (error) throw error;
+    setMessage("Password updated. Returning you to login…", "success");
+    await supabaseClient.auth.signOut();
+    window.setTimeout(() => { window.location.href = "login.html"; }, 1200);
+  } catch (error) {
+    setMessage(error.message || "Could not update your password.", "error");
+  } finally {
+    setLoading(false);
+    if (recoveryStep === "password") submitText.textContent = "Update password";
+  }
+}
+
+identifierInput.addEventListener("input", () => {
+  if (!identifierInput.readOnly) setFieldError(identifierInput, identifierError, "");
 });
 
-code.addEventListener("input", () => {
-  code.value = code.value.replace(/\D/g, "").slice(0, 6);
-  codeError.textContent = "";
-  code.classList.remove("invalid");
+codeInput.addEventListener("input", () => {
+  codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
+  setFieldError(codeInput, codeError, "");
 });
+
+newPasswordInput.addEventListener("input", updatePasswordMeter);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  setMessage("");
-
-  const value = email.value.trim();
-  if (!codeSent && !/^\S+@\S+\.\S+$/.test(value)) {
-    email.classList.add("invalid");
-    emailError.textContent = "Enter a valid email address.";
-    return;
-  }
-
-  submitButton.disabled = true;
-
-  try {
-    if (!codeSent) {
-      email.classList.remove("invalid");
-      emailError.textContent = "";
-      submitText.textContent = "Sending code...";
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(value);
-      if (error) throw error;
-      codeSent = true;
-      sessionStorage.setItem("recoveryEmail", value);
-      email.readOnly = true;
-      codeGroup.hidden = false;
-      code.required = true;
-      resendButton.hidden = false;
-      submitText.textContent = "Verify code";
-      setMessage("A six-digit code has been sent to your email.", "success");
-    } else {
-      const token = code.value.trim();
-      if (!/^\d{6}$/.test(token)) {
-        code.classList.add("invalid");
-        codeError.textContent = "Enter the six-digit code from your email.";
-        return;
-      }
-      submitText.textContent = "Verifying...";
-      const { error } = await supabaseClient.auth.verifyOtp({
-        email: sessionStorage.getItem("recoveryEmail"),
-        token,
-        type: "recovery"
-      });
-      if (error) throw error;
-      window.location.href = "reset-password.html";
-    }
-  } catch (error) {
-    setMessage(error.message || "Could not complete password recovery.", "error");
-  } finally {
-    submitButton.disabled = false;
-    if (!codeSent) submitText.textContent = "Send reset code";
-    else if (submitText.textContent === "Verifying...") submitText.textContent = "Verify code";
-  }
+  if (isLoading) return;
+  if (recoveryStep === "request") await sendRecoveryCode();
+  else if (recoveryStep === "verify") await verifyRecoveryCode();
+  else await updatePassword();
 });
 
-resendButton.addEventListener("click", async () => {
-  const value = sessionStorage.getItem("recoveryEmail");
-  if (!value) {
-    setMessage("Enter your email address to request a reset code.", "error");
-    codeSent = false;
-    email.readOnly = false;
-    codeGroup.hidden = true;
-    resendButton.hidden = true;
-    submitText.textContent = "Send reset code";
-    return;
-  }
+resendButton.addEventListener("click", sendRecoveryCode);
 
-  resendButton.disabled = true;
-  setMessage("");
-  try {
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(value);
-    if (error) throw error;
-    setMessage("A new six-digit code has been sent.", "success");
-  } catch (error) {
-    setMessage(error.message || "Could not resend the reset code.", "error");
-  } finally {
-    resendButton.disabled = false;
-  }
+document.querySelector("#contactSupport").addEventListener("click", () => {
+  document.querySelector("#supportMessage").hidden = false;
 });

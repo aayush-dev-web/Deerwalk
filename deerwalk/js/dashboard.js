@@ -9,9 +9,52 @@ const staffService = byId("staffService");
 let currentUser;
 let currentRole;
 let refreshTimer;
+let currentHospitalTimezone = "Asia/Kathmandu";
+const hospitalTimezones = new Map();
+const staffServiceTimezones = new Map();
+const appointmentDate = byId("appointmentDate");
+const appointmentTime = byId("appointmentTime");
 
 function localDateKey() {
   return new Date().toISOString().slice(0, 10);
+}
+
+function dateKeyInTimezone(date, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function shiftDateKey(dateKey, days) {
+  const date = new Date(`${dateKey}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function formatAppointmentDate(dateKey, time) {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  const dateLabel = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC"
+  }).format(date);
+  const [hourText, minuteText] = time.split(":");
+  const hour = Number(hourText);
+  const timeLabel = `${hour % 12 || 12}:${minuteText} ${hour >= 12 ? "PM" : "AM"}`;
+  return `${dateLabel} · ${timeLabel}`;
+}
+
+function addEmptyState(list, text) {
+  const empty = document.createElement("div");
+  empty.className = "empty-state";
+  empty.textContent = text;
+  list.append(empty);
 }
 
 function setMessage(element, text, type = "") {
@@ -29,6 +72,35 @@ function addOption(select, value, label) {
   option.value = value;
   option.textContent = label;
   select.append(option);
+}
+
+function addPatientHospital(hospital) {
+  const item = document.createElement("article");
+  item.className = "patient-hospital-item";
+
+  const icon = document.createElement("span");
+  icon.className = "patient-hospital-icon";
+  icon.innerHTML = '<i class="fa-solid fa-hospital" aria-hidden="true"></i>';
+
+  const details = document.createElement("div");
+  details.className = "patient-hospital-details";
+  const name = document.createElement("strong");
+  name.textContent = hospital.name;
+  const location = document.createElement("small");
+  location.textContent = hospital.city || "Participating hospital";
+  details.append(name, location);
+
+  const selectButton = document.createElement("button");
+  selectButton.type = "button";
+  selectButton.textContent = "Select";
+  selectButton.addEventListener("click", async () => {
+    patientHospital.value = hospital.id;
+    patientHospital.dispatchEvent(new Event("change"));
+    byId("book-appointment").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  item.append(icon, details, selectButton);
+  byId("patientHospitalList").append(item);
 }
 
 function tokenMarkup(token, staffView = false) {
@@ -82,6 +154,85 @@ function makeActionButton(label, tokenId, action) {
   return button;
 }
 
+function appointmentMarkup(appointment, staffView = false) {
+  const item = document.createElement("article");
+  item.className = "token-item";
+
+  const info = document.createElement("div");
+  const heading = document.createElement("div");
+  heading.className = "token-number";
+  heading.textContent = staffView
+    ? appointment.patient_name
+    : appointment.departments?.name || "Hospital service";
+  const detail = document.createElement("div");
+  detail.className = "token-detail";
+  const hospital = appointment.departments?.hospitals;
+  const hospitalName = hospital?.name;
+  const timeZone = hospital?.timezone || "Asia/Kathmandu";
+  detail.textContent = `${formatAppointmentDate(appointment.appointment_date, appointment.appointment_time)} (${timeZone})${hospitalName ? ` · ${hospitalName}` : ""}`;
+  info.append(heading, detail);
+
+  const state = document.createElement("span");
+  state.className = `token-state ${appointment.status}`;
+  state.textContent = appointment.status.replaceAll("_", " ");
+  item.append(info, state);
+
+  if (appointment.status === "scheduled") {
+    const button = document.createElement("button");
+    button.className = "appointment-action";
+    button.type = "button";
+    if (staffView) {
+      button.textContent = "Complete";
+      button.addEventListener("click", () => updateAppointmentStatus(appointment.id, "completed"));
+    } else {
+      button.textContent = "Cancel";
+      button.addEventListener("click", () => cancelAppointment(appointment.id));
+    }
+    item.append(button);
+
+    if (staffView) {
+      const noShow = document.createElement("button");
+      noShow.className = "appointment-action";
+      noShow.type = "button";
+      noShow.textContent = "No-show";
+      noShow.addEventListener("click", () => updateAppointmentStatus(appointment.id, "no_show"));
+      item.append(noShow);
+    }
+  }
+  return item;
+}
+
+function notificationMarkup(notification) {
+  const item = document.createElement("article");
+  item.className = `token-item notification-item${notification.read_at ? "" : " unread"}`;
+
+  const info = document.createElement("div");
+  const title = document.createElement("div");
+  title.className = "token-number";
+  const icon = document.createElement("i");
+  icon.className = `fa-solid ${notification.type.startsWith("appointment") ? "fa-calendar-check" : "fa-bell"}`;
+  icon.setAttribute("aria-hidden", "true");
+  const titleText = document.createElement("span");
+  titleText.textContent = notification.title;
+  title.append(icon, titleText);
+
+  const body = document.createElement("div");
+  body.className = "token-detail";
+  body.textContent = notification.body;
+  info.append(title, body);
+  item.append(info);
+
+  if (!notification.read_at) {
+    const button = document.createElement("button");
+    button.className = "appointment-action";
+    button.type = "button";
+    button.textContent = "Mark read";
+    button.addEventListener("click", () => markNotificationRead(notification.id));
+    item.append(button);
+  }
+  return item;
+}
+
 async function loadDepartments(hospitalId, select, includePlaceholder = true) {
   select.replaceChildren();
   if (includePlaceholder) addOption(select, "", "Choose a service");
@@ -106,41 +257,99 @@ async function loadDepartments(hospitalId, select, includePlaceholder = true) {
 async function loadPatientHospitals() {
   const { data: hospitals, error } = await supabaseClient
     .from("hospitals")
-    .select("id, name, city")
+    .select("id, name, city, timezone")
     .eq("active", true)
     .order("name");
   if (error) throw error;
 
   patientHospital.replaceChildren();
   addOption(patientHospital, "", "Choose a hospital");
+  const hospitalList = byId("patientHospitalList");
+  hospitalList.replaceChildren();
+  hospitalTimezones.clear();
   for (const hospital of hospitals) {
+    hospitalTimezones.set(hospital.id, hospital.timezone || "Asia/Kathmandu");
     addOption(patientHospital, hospital.id, hospital.city ? `${hospital.name} · ${hospital.city}` : hospital.name);
+    addPatientHospital(hospital);
   }
   if (hospitals.length) {
     patientHospital.value = hospitals[0].id;
+    currentHospitalTimezone = hospitalTimezones.get(patientHospital.value);
+    updateAppointmentDateBounds();
     await loadDepartments(patientHospital.value, patientDepartment);
+    await refreshAvailableSlots();
   } else {
-    byId("setupNotice").hidden = false;
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "No participating hospitals are configured yet. Please check back later.";
+    hospitalList.append(empty);
+    patientDepartment.replaceChildren();
+    addOption(patientDepartment, "", "No services available");
+    patientDepartment.disabled = true;
   }
+}
+
+function updateAppointmentDateBounds() {
+  const today = dateKeyInTimezone(new Date(), currentHospitalTimezone);
+  appointmentDate.min = today;
+  appointmentDate.max = shiftDateKey(today, 60);
+  if (!appointmentDate.value || appointmentDate.value < appointmentDate.min || appointmentDate.value > appointmentDate.max) {
+    appointmentDate.value = today;
+  }
+  byId("appointmentTimezone").textContent = `(${currentHospitalTimezone})`;
+}
+
+async function refreshAvailableSlots() {
+  appointmentTime.replaceChildren();
+  addOption(appointmentTime, "", "Choose an available time");
+  appointmentTime.disabled = true;
+  if (!patientDepartment.value || !appointmentDate.value) return;
+
+  const { data, error } = await supabaseClient.rpc("available_appointment_slots", {
+    p_department_id: patientDepartment.value,
+    p_appointment_date: appointmentDate.value
+  });
+  if (error) throw error;
+
+  let availableCount = 0;
+  for (const slot of data) {
+    const option = document.createElement("option");
+    option.value = slot.slot_time;
+    option.textContent = `${formatAppointmentDate(appointmentDate.value, slot.slot_time).split(" · ")[1]}${slot.available ? "" : " · Booked"}`;
+    option.disabled = !slot.available;
+    appointmentTime.append(option);
+    if (slot.available) availableCount += 1;
+  }
+
+  if (availableCount === 0) {
+    appointmentTime.replaceChildren();
+    addOption(appointmentTime, "", "No appointment times available");
+    return;
+  }
+  appointmentTime.disabled = false;
 }
 
 async function loadStaffServices() {
   const { data: memberships, error } = await supabaseClient
     .from("hospital_members")
-    .select("hospital_id, member_role, hospitals(id, name)")
+    .select("hospital_id, member_role, hospitals(id, name, timezone)")
     .eq("user_id", currentUser.id)
     .in("member_role", ["staff", "admin"]);
   if (error) throw error;
 
   const hospitalMap = new Map();
+  staffServiceTimezones.clear();
   for (const membership of memberships) {
     const hospital = membership.hospitals;
-    if (hospital) hospitalMap.set(hospital.id, hospital.name);
+    if (hospital) hospitalMap.set(hospital.id, {
+      name: hospital.name,
+      timezone: hospital.timezone || "Asia/Kathmandu"
+    });
   }
 
   staffService.replaceChildren();
   const services = [];
-  for (const [hospitalId, hospitalName] of hospitalMap) {
+  for (const [hospitalId, hospital] of hospitalMap) {
     const { data: departments, error: departmentError } = await supabaseClient
       .from("departments")
       .select("id, name")
@@ -149,7 +358,8 @@ async function loadStaffServices() {
       .order("name");
     if (departmentError) throw departmentError;
     for (const department of departments) {
-      services.push({ id: department.id, label: `${hospitalName} · ${department.name}` });
+      services.push({ id: department.id, label: `${hospital.name} · ${department.name}`, timezone: hospital.timezone });
+      staffServiceTimezones.set(department.id, hospital.timezone);
     }
   }
 
@@ -159,12 +369,12 @@ async function loadStaffServices() {
   if (services.length) {
     staffService.value = services[0].id;
     await refreshStaffQueue();
+    await refreshStaffAppointments();
   } else {
     byId("staffQueue").innerHTML = "";
-    const empty = document.createElement("div");
-    empty.className = "empty-state";
-    empty.textContent = "Your account has no assigned hospital services. Ask an administrator to provision your staff access.";
-    byId("staffQueue").append(empty);
+    addEmptyState(byId("staffQueue"), "Your account has no assigned hospital services. Ask an administrator to provision your staff access.");
+    byId("staffAppointments").replaceChildren();
+    addEmptyState(byId("staffAppointments"), "Upcoming appointments appear after an administrator assigns your hospital services.");
   }
 }
 
@@ -187,6 +397,82 @@ async function refreshPatientTokens() {
     return;
   }
   for (const token of data) list.append(tokenMarkup(token));
+}
+
+async function refreshPatientAppointments() {
+  const { data, error } = await supabaseClient
+    .from("appointments")
+    .select("id, patient_name, appointment_date, appointment_time, status, departments(name, hospitals(name, timezone))")
+    .eq("patient_id", currentUser.id)
+    .order("appointment_date", { ascending: false })
+    .order("appointment_time", { ascending: false })
+    .limit(20);
+  if (error) throw error;
+
+  const list = byId("patientAppointments");
+  list.replaceChildren();
+  if (!data.length) {
+    addEmptyState(list, "No appointments yet. Select a hospital service and choose an available time.");
+    return;
+  }
+  data.sort((a, b) => {
+    if (a.status === "scheduled" && b.status !== "scheduled") return -1;
+    if (b.status === "scheduled" && a.status !== "scheduled") return 1;
+    const dateOrder = a.appointment_date.localeCompare(b.appointment_date);
+    return dateOrder || a.appointment_time.localeCompare(b.appointment_time);
+  });
+  for (const appointment of data) list.append(appointmentMarkup(appointment));
+}
+
+async function refreshStaffAppointments() {
+  const departmentId = staffService.value;
+  const list = byId("staffAppointments");
+  list.replaceChildren();
+  if (!departmentId) return;
+
+  const timeZone = staffServiceTimezones.get(departmentId) || "Asia/Kathmandu";
+  const today = dateKeyInTimezone(new Date(), timeZone);
+  const { data, error } = await supabaseClient
+    .from("appointments")
+    .select("id, patient_name, appointment_date, appointment_time, status, departments(name, hospitals(name, timezone))")
+    .eq("department_id", departmentId)
+    .eq("status", "scheduled")
+    .gte("appointment_date", today)
+    .order("appointment_date")
+    .order("appointment_time")
+    .limit(50);
+  if (error) throw error;
+
+  if (!data.length) {
+    addEmptyState(list, "There are no upcoming appointments for this service.");
+    return;
+  }
+  for (const appointment of data) list.append(appointmentMarkup(appointment, true));
+}
+
+async function refreshNotifications() {
+  const { error: reminderError } = await supabaseClient.rpc("create_due_appointment_reminders");
+  if (reminderError) throw reminderError;
+
+  const { data, error } = await supabaseClient
+    .from("notifications")
+    .select("id, type, title, body, read_at, created_at")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false })
+    .limit(15);
+  if (error) throw error;
+
+  const list = byId("patientNotifications");
+  list.replaceChildren();
+  const unreadCount = data.filter((notification) => !notification.read_at).length;
+  const badge = byId("notificationCount");
+  badge.textContent = String(unreadCount);
+  badge.hidden = unreadCount === 0;
+  if (!data.length) {
+    addEmptyState(list, "You are all caught up. Queue updates and appointment reminders will appear here.");
+    return;
+  }
+  for (const notification of data) list.append(notificationMarkup(notification));
 }
 
 async function refreshStaffQueue() {
@@ -212,6 +498,49 @@ async function refreshStaffQueue() {
     return;
   }
   for (const token of data) list.append(tokenMarkup(token, true));
+}
+
+async function markNotificationRead(notificationId) {
+  try {
+    const { error } = await supabaseClient.rpc("mark_notification_read", {
+      p_notification_id: notificationId
+    });
+    if (error) throw error;
+    await refreshNotifications();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+async function cancelAppointment(appointmentId) {
+  const message = byId("appointmentMessage");
+  setMessage(message, "");
+  try {
+    const { error } = await supabaseClient.rpc("cancel_appointment", {
+      p_appointment_id: appointmentId
+    });
+    if (error) throw error;
+    setMessage(message, "Your appointment has been cancelled.", "success");
+    await Promise.all([refreshPatientAppointments(), refreshNotifications(), refreshAvailableSlots()]);
+  } catch (error) {
+    showError(error, message);
+  }
+}
+
+async function updateAppointmentStatus(appointmentId, status) {
+  const message = byId("staffMessage");
+  setMessage(message, "");
+  try {
+    const { error } = await supabaseClient.rpc("update_appointment_status", {
+      p_appointment_id: appointmentId,
+      p_status: status
+    });
+    if (error) throw error;
+    setMessage(message, `Appointment marked ${status.replaceAll("_", " ")}.`, "success");
+    await refreshStaffAppointments();
+  } catch (error) {
+    showError(error, message);
+  }
 }
 
 async function updateToken(tokenId, action) {
@@ -242,7 +571,7 @@ async function initializeDashboard() {
   byId("accountEmail").textContent = currentUser.email || "";
   const { data: profile, error: profileError } = await supabaseClient
     .from("profiles")
-    .select("display_name, account_role")
+    .select("display_name, account_role, gender")
     .eq("id", currentUser.id)
     .maybeSingle();
   if (profileError) throw profileError;
@@ -257,10 +586,22 @@ async function initializeDashboard() {
   byId("roleLabel").hidden = false;
 
   if (currentRole === "patient") {
+    document.body.classList.add("patient-dashboard");
+    const gender = (profile.gender || currentUser.user_metadata?.gender || "").toLowerCase();
+    document.body.classList.toggle("patient-male-dashboard", gender === "male");
+    document.body.classList.toggle("patient-female-dashboard", gender === "female");
+    const firstName = displayName.trim().split(/\s+/)[0] || "Patient";
+    byId("patientDisplayName").textContent = displayName;
+    byId("patientGreetingName").textContent = firstName;
+    byId("patientAvatar").textContent = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     byId("welcomeCopy").textContent = "Request a token before your visit and keep track of your place in the queue.";
     byId("patientArea").hidden = false;
     await loadPatientHospitals();
-    await refreshPatientTokens();
+    await Promise.all([
+      refreshPatientTokens(),
+      refreshPatientAppointments(),
+      refreshNotifications()
+    ]);
   } else {
     byId("welcomeCopy").textContent = currentRole === "admin"
       ? "Oversee your hospital queue and support the care team."
@@ -272,8 +613,15 @@ async function initializeDashboard() {
 
   refreshTimer = window.setInterval(async () => {
     try {
-      if (currentRole === "patient") await refreshPatientTokens();
-      else await refreshStaffQueue();
+      if (currentRole === "patient") {
+        await Promise.all([
+          refreshPatientTokens(),
+          refreshPatientAppointments(),
+          refreshNotifications()
+        ]);
+      } else {
+        await Promise.all([refreshStaffQueue(), refreshStaffAppointments()]);
+      }
     } catch (error) {
       showError(error, currentRole === "patient" ? byId("patientMessage") : byId("staffMessage"));
     }
@@ -282,17 +630,72 @@ async function initializeDashboard() {
 
 patientHospital.addEventListener("change", async () => {
   try {
+    currentHospitalTimezone = hospitalTimezones.get(patientHospital.value) || "Asia/Kathmandu";
+    updateAppointmentDateBounds();
     await loadDepartments(patientHospital.value, patientDepartment);
+    await refreshAvailableSlots();
   } catch (error) {
     showError(error, byId("patientMessage"));
   }
 });
 
+patientDepartment.addEventListener("change", async () => {
+  try {
+    await refreshAvailableSlots();
+  } catch (error) {
+    showError(error, byId("appointmentMessage"));
+  }
+});
+
+appointmentDate.addEventListener("change", async () => {
+  try {
+    await refreshAvailableSlots();
+  } catch (error) {
+    showError(error, byId("appointmentMessage"));
+  }
+});
+
 staffService.addEventListener("change", async () => {
   try {
-    await refreshStaffQueue();
+    await Promise.all([refreshStaffQueue(), refreshStaffAppointments()]);
   } catch (error) {
     showError(error, byId("staffMessage"));
+  }
+});
+
+byId("appointmentForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = byId("bookAppointmentButton");
+  const message = byId("appointmentMessage");
+  setMessage(message, "");
+  if (!patientDepartment.value) {
+    setMessage(message, "Choose an available hospital service first.", "error");
+    return;
+  }
+  if (!appointmentDate.value || !appointmentTime.value) {
+    setMessage(message, "Choose an available date and appointment time.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  setMessage(message, "Booking your appointment…");
+  try {
+    const { error } = await supabaseClient.rpc("book_appointment", {
+      p_department_id: patientDepartment.value,
+      p_appointment_date: appointmentDate.value,
+      p_appointment_time: appointmentTime.value
+    });
+    if (error) throw error;
+    setMessage(message, "Appointment booked. You will see reminders and updates in Notifications.", "success");
+    await Promise.all([
+      refreshAvailableSlots(),
+      refreshPatientAppointments(),
+      refreshNotifications()
+    ]);
+  } catch (error) {
+    showError(error, message);
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -314,7 +717,7 @@ byId("requestTokenForm").addEventListener("submit", async (event) => {
     const token = Array.isArray(data) ? data[0] : data;
     if (!token?.token_number) throw new Error("The queue service did not return a token. Please try again.");
     setMessage(message, `Your token is #${String(token.token_number).padStart(3, "0")}. Please check the dashboard for updates.`, "success");
-    await refreshPatientTokens();
+    await Promise.all([refreshPatientTokens(), refreshNotifications()]);
   } catch (error) {
     showError(error, message);
   } finally {
@@ -351,7 +754,7 @@ byId("walkInForm").addEventListener("submit", async (event) => {
   }
 });
 
-byId("logout").addEventListener("click", async () => {
+async function signOut() {
   try {
     const { error } = await supabaseClient.auth.signOut();
     if (error) throw error;
@@ -360,6 +763,16 @@ byId("logout").addEventListener("click", async () => {
   } catch (error) {
     showError(error);
   }
+}
+
+byId("logout").addEventListener("click", signOut);
+byId("patientLogout").addEventListener("click", signOut);
+
+document.querySelectorAll(".patient-sidebar-nav a").forEach((link) => {
+  link.addEventListener("click", () => {
+    document.querySelectorAll(".patient-sidebar-nav a").forEach((item) => item.classList.remove("active"));
+    link.classList.add("active");
+  });
 });
 
 initializeDashboard().catch((error) => showError(error));

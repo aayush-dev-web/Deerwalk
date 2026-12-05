@@ -5,15 +5,20 @@ SajiloCare is a responsive hospital queue manager for patients, hospital staff, 
 ## What is included
 
 - Email/password signup and login, six-digit email verification, and password recovery through Supabase Auth
-- Google, Facebook, and GitHub sign-in from the login page
+- Password login by email or international-format phone, with email-code password recovery
+- Google sign-in from the login page
 - Patient, staff, and admin experiences in the protected dashboard
 - Online patient token requests, per-service daily numbering, and an estimated wait based on the configured average consultation time
+- Patient appointments with live slot availability, patient cancellation, staff completion/no-show, and hospital-local appointment times
+- In-app queue and appointment notifications, including upcoming-appointment reminders while the patient dashboard is open
 - Staff walk-in registration and queue status updates (waiting, called, completed, or skipped)
 - Automatic dashboard refresh every 20 seconds while open
 - Supabase Row Level Security and role-checked database functions
 - Responsive navy, sky-blue, and soft-white layout using the SajiloCare color theme
+- The supplied SajiloCare wordmark and standalone icon in `logo1.png` and `logo2.png`
 
-Public registration always creates a **patient** profile. Staff and admin access must be provisioned by a trusted database administrator; changing a role in browser code or user metadata cannot grant staff access.
+During registration, users can choose **Patient** or **Hospital staff**. Patient signups create a patient profile. Hospital staff signups submit the hospital/clinic name as an access request; the account remains a patient until a trusted database administrator reviews the request and provisions staff access. Changing a role in browser code or user metadata cannot grant staff access.
+Gender is an optional patient profile detail; the choices are Female, Male, and Another gender. Hospital staff accounts do not collect gender. Apply the current root `supabase.sql` schema in Supabase to persist this value on `profiles`.
 
 ## Technology
 
@@ -24,22 +29,25 @@ Public registration always creates a **patient** profile. Staff and admin access
 
 ## Supabase setup
 
-1. Open the SajiloCare Supabase project and go to **SQL Editor**.
-2. Run the full contents of [`database/supabase.sql`](../database/supabase.sql). The script is designed to be re-run as the schema evolves.
-3. Keep the Supabase publishable key in browser code; never put a service-role or secret key in this project.
-4. In **Authentication → URL Configuration**, add the exact local and deployed URLs. For example:
+1. In Supabase, create a project and open **SQL Editor → New query**.
+2. Open the root [`supabase.sql`](../supabase.sql), copy the entire file into the query, and run it. It creates the profile, hospital, service, membership, staff-request, counter, and queue tables; policies; and queue RPC functions. It is safe to re-run. The same script is also kept at [`database/supabase.sql`](../database/supabase.sql) for the existing database folder.
+3. If the original `supabase.sql` was already run before appointments and notifications were added, run the separate root-level [`supabase-features.sql`](../supabase-features.sql) migration once. This adds appointment scheduling, in-app notifications, their access policies, and the required database functions without replacing existing data. It is safe to re-run.
+4. This is a static frontend using Supabase Auth and Postgres as its backend. There is no separate API server to deploy. The frontend needs the project URL and a publishable/anon key only; never put a service-role or secret key in browser code.
+5. In **Authentication → URL Configuration**, set the local Site URL while developing and add the exact local and deployed URLs to the redirect allow-list. For example:
 
    ```text
-   http://localhost:5500/pages/login.html
-   https://your-app-name.onrender.com/pages/login.html
+   Site URL: http://localhost:5500
+   Redirect URL: http://localhost:5500/**
+   Redirect URL: https://your-app-name.onrender.com/**
    ```
 
-5. In **Authentication → Providers → Email**, enable email/password sign-in and email confirmation.
-6. Configure the email OTP length to **6**. In the Confirm signup and Reset Password templates, use `{{ .Token }}` to send a one-time code instead of a confirmation link.
-7. Set the Supabase password policy to match the frontend: at least 12 characters with uppercase, lowercase, a number, and a symbol.
-8. Configure custom SMTP before relying on email delivery outside development.
+6. In **Authentication → Providers → Email**, enable email/password signup and email confirmation. Set the email OTP length to **6**.
+7. In **Authentication → Email Templates**, set both **Confirm signup** and **Reset Password** to include the Supabase token, for example `Your SajiloCare code is {{ .Token }}`. Keep the matching Supabase OTP email template type.
+8. Configure custom SMTP in **Authentication → SMTP Settings** before relying on delivery to personal inboxes. Use an SMTP provider's credentials; never add them to frontend code or this repository.
+9. Set the Supabase password policy to match the frontend: at least 12 characters with uppercase, lowercase, a number, and a symbol.
+10. Password reset codes are sent to the email address entered on the recovery page. Phone-number login can be used with password when a verified phone number is configured for the account.
 
-The frontend verifies the Supabase-issued code using `verifyOtp`; it does not generate or store verification codes itself.
+The frontend verifies the Supabase-issued code using `verifyOtp`; it does not generate or store verification codes itself. A code is unique to the signup or password-reset request—there is no fixed demo code.
 
 ## Add a hospital and services
 
@@ -51,7 +59,7 @@ values ('Example Community Hospital', 'Kathmandu')
 returning id;
 ```
 
-Copy the returned hospital UUID and use it to create services. Tune `average_consultation_minutes` to a realistic local estimate:
+Copy the returned hospital UUID and replace the placeholder below before creating services. Tune `average_consultation_minutes` to a realistic local estimate:
 
 ```sql
 insert into public.departments (hospital_id, name, average_consultation_minutes)
@@ -63,9 +71,26 @@ values
 
 Patients can request tokens only for active hospitals and active services. Token numbering resets each service each day. The wait estimate is an approximation based on the number of active tokens and the configured average; it is not a guaranteed appointment time.
 
+## Test a patient account
+
+1. Run the static site locally with `python -m http.server 5500` from the project root and open `http://localhost:5500/pages/signup.html`.
+2. Create a Patient account with an email inbox you can access, then enter the six-digit code sent by Supabase.
+3. Sign in at `http://localhost:5500/pages/login.html`. The dashboard uses the profile's saved gender to choose its patient background.
+4. Add at least one active hospital and service using the SQL above before testing a queue token. The app cannot return real hospital or queue data until these rows exist.
+
 ## Provision staff and administrators
 
-First, each staff member must create and verify a normal SajiloCare account. Then a trusted project administrator can assign that account to a hospital in the SQL Editor. Replace the example email and hospital UUID:
+First, a staff member selects **Hospital staff** during signup, enters their hospital/clinic, and verifies their email. A pending request is saved in `staff_access_requests`; it does not grant staff permissions. Review pending requests through the Supabase SQL Editor:
+
+```sql
+select sar.created_at, sar.requested_hospital_name, p.display_name, p.email
+from public.staff_access_requests sar
+join public.profiles p on p.id = sar.user_id
+where sar.status = 'pending'
+order by sar.created_at;
+```
+
+After confirming their affiliation, a trusted project administrator can assign the account to a hospital in the SQL Editor. Replace the example email and hospital UUID:
 
 ```sql
 update public.profiles
@@ -95,21 +120,40 @@ on conflict (hospital_id, user_id)
 do update set member_role = excluded.member_role;
 ```
 
-Use the SQL Editor only for trusted provisioning. Do not expose service-role credentials or add public role selection. A role without a matching hospital membership does not grant access to hospital queues.
+After provisioning, mark the request approved:
 
-## OAuth setup
+```sql
+update public.staff_access_requests
+set status = 'approved', reviewed_at = now()
+where user_id = (select id from auth.users where email = 'staff@example.com');
+```
 
-Enable the relevant provider in Supabase under **Authentication → Providers** and configure its provider-side callback URL:
+Use the SQL Editor only for trusted provisioning. The public staff selection creates a pending request, not privileged access. A role without a matching hospital membership does not grant access to hospital queues.
+
+## Google sign-in setup
+
+Running the SQL schema does not enable Google OAuth. Configure the provider in both Supabase and Google Cloud:
+
+1. In Supabase, open **Authentication → Sign In / Providers → Google**, enable the provider, and copy the displayed callback URL.
+2. In Google Cloud Console, create an OAuth client with application type **Web application**. Add the exact Supabase callback URL under **Authorized redirect URIs**—not the SajiloCare login URL.
+3. Paste the Google OAuth client ID and client secret into the Google provider settings in Supabase, then save.
+4. In Supabase **Authentication → URL Configuration**, set the local Site URL and allow `http://localhost:5500/**` plus your deployed site's URL pattern. Google returns to Supabase first; Supabase then redirects to SajiloCare.
+5. If the Google consent screen is in **Testing** mode, add your Google account under **Test users**. Publish the consent screen when ready for general users.
+
+The Supabase callback for the project currently configured in the website is:
 
 ```text
 https://mckdrmiixvuhplcoewqb.supabase.co/auth/v1/callback
 ```
 
-- **Google:** create a Web OAuth client in Google Cloud Console, then add its client ID and secret to Supabase.
-- **GitHub:** create an OAuth App in GitHub Developer Settings, then add its client ID and secret to Supabase.
-- **Facebook:** configure Facebook Login in Meta for Developers, then add the app ID and secret to Supabase.
+A first-time Google user receives a patient profile from the database trigger. Do not put the Google client secret in the website's JavaScript.
 
-The allowed redirect URL list in Supabase must also include the local/deployed SajiloCare login URL. A first-time OAuth user receives a patient profile from the database trigger.
+## Appointments and notifications
+
+- The base `supabase.sql` creates the core schema. Existing installs use the separate `supabase-features.sql` migration for appointment availability, booking/cancellation/status RPCs, notifications, and their access policies.
+- Appointments are bookable up to 60 days ahead. Services default to 9:00 AM–5:00 PM with one 30-minute appointment per slot. Configure hours and slot length per department in the SQL Editor; use each hospital's IANA timezone in `hospitals.timezone`.
+- Patients can view and cancel their future appointments. Hospital staff can see upcoming appointments for services assigned to them and mark them complete or no-show after the scheduled time.
+- Queue and appointment database triggers create in-app notifications. The patient dashboard checks for upcoming appointments and refreshes notifications while open. These are not email, SMS, browser push, or guaranteed background reminders; those need a separately configured delivery provider and scheduled server-side job.
 
 ## Run locally
 
@@ -127,7 +171,15 @@ Open `http://localhost:5500/`. The root `index.html` forwards to `pages/login.ht
 2. Create a Render **Static Site** and connect the repository.
 3. Leave the build command empty and set the publish directory to `.`.
 4. Add the deployed login URL to Supabase's allowed redirect URLs.
-5. Verify signup, email code, sign-in, password recovery, a patient token, and staff queue actions.
+5. Verify signup, email-code confirmation, sign-in, email-code password recovery, a patient token, and staff queue actions.
+
+## What runs as the backend
+
+- Supabase Auth handles account creation, email confirmation, sign-in, OAuth, and password recovery.
+- The `handle_new_user` database trigger creates each profile and saves a validated gender choice. It records hospital staff requests as pending and never grants staff privileges from public signup metadata.
+- Row Level Security restricts profile, hospital, membership, staff-request, and queue reads to the authenticated user or assigned hospital staff.
+- `request_queue_token`, `issue_walk_in_token`, and `update_queue_token` are Postgres RPCs. They validate role/access and allocate queue numbers in the database; the browser cannot directly insert or update queue tokens.
+- The app has no separate Express/Node backend. Do not deploy Supabase service-role credentials to the browser or a static-host environment.
 
 ## Database and access model
 
@@ -135,7 +187,7 @@ Open `http://localhost:5500/`. The root `index.html` forwards to `pages/login.ht
 - `hospital_members` associates explicitly provisioned staff/admin users with a hospital.
 - Patients can read only their own tokens. Staff/admin can read queue tokens only for an assigned hospital.
 - Direct client-side token inserts and updates are not granted. Patients and staff use checked database functions for requests and queue actions.
-- Profile reads are limited to the signed-in user's own record. Clients can update only the `display_name` and `phone` columns, not role fields.
+- Profile reads are limited to the signed-in user's own record. Clients can update only the `display_name` and `phone` columns; signup gender is stored by the auth trigger, not accepted as a client role or privilege field.
 - The database stores patient names and optional phone numbers on queue tokens, including walk-ins. Handle this data according to applicable privacy requirements and remove it when no longer needed.
 
 ## Project structure
@@ -152,6 +204,8 @@ pages/
   terms.html                   Terms and privacy information
   dashboard.html               Patient/staff/admin dashboard
 css/styles.css                 Shared authentication styling
+supabase.sql                    Easy-to-find Supabase setup script
+supabase-features.sql           Upgrade for appointment and notification features
 js/
   app.js                       Login and OAuth
   signup.js                    Patient registration

@@ -1,42 +1,79 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="signup-document">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#173B70" />
     <title>Create patient account | SajiloCare</title>
+    <link rel="icon" href="../logo2.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="../css/styles.css?v=2" />
+    <link rel="stylesheet" href="../css/styles.css?v=27" />
   </head>
-  <body>
+  <body class="signup-page user-signup-page">
     <main class="auth-shell">
-      <section class="visual-panel" aria-label="Product preview">
+      <section class="visual-panel" aria-label="Patient account preview">
         <div class="visual-overlay"></div>
-        <a class="brand brand-link" href="login.html"><span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span>SajiloCare</span></a>
-        <div class="visual-copy">
-          <span class="eyebrow"><span></span> A SIMPLER WAY TO WAIT</span>
-          <h1>Your visit,<br /><em>in view.</em></h1>
-          <p>Create a patient account to request a queue token and follow your turn from your phone.</p>
-        </div>
+        <a class="brand brand-link" href="login.html"><img class="brand-logo" src="../logo1.png" alt="Sajilo Care" /></a>
       </section>
 
       <section class="form-panel signup-panel">
-        <a class="mobile-brand brand-link" href="login.html"><span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span>SajiloCare</span></a>
+        <a class="mobile-brand brand-link" href="login.html"><img class="brand-logo" src="../logo1.png" alt="Sajilo Care" /></a>
         <div class="auth-card">
           <header class="form-header">
-            <span class="status-dot"></span>
             <h2>Create account</h2>
-            <p>Create your patient account to join a queue online.</p>
+            <p>Choose how you will use Sajilo Care to create the right account.</p>
           </header>
 
           <form id="signupForm" novalidate>
             <div class="field-group">
+              <span class="account-type-label" id="accountTypeLabel">Choose account type</span>
+              <fieldset id="signupAccountType" class="login-role-switch role-patient" aria-labelledby="accountTypeLabel">
+                <label>
+                  <input type="radio" name="accountType" value="patient" checked />
+                  <span><i class="fa-solid fa-user" aria-hidden="true"></i> Patient</span>
+                </label>
+                <label>
+                  <input type="radio" name="accountType" value="hospital_staff" />
+                  <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Hospital Staff</span>
+                </label>
+              </fieldset>
+            </div>
+
+            <div id="hospitalNameGroup" class="field-group" hidden>
+              <label for="hospitalName">Hospital or clinic</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-hospital" aria-hidden="true"></i>
+                <input id="hospitalName" name="hospitalName" type="text" autocomplete="organization" placeholder="Enter your hospital or clinic name" maxlength="160" />
+              </div>
+              <small class="field-hint">Staff access stays pending until a hospital administrator approves your request.</small>
+              <span class="field-error" id="hospitalNameError"></span>
+            </div>
+
+            <div class="field-group">
               <label for="fullName">Full name</label>
               <div class="input-wrap"><i class="fa-solid fa-user" aria-hidden="true"></i><input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Your full name" required /></div>
               <span class="field-error" id="nameError"></span>
+            </div>
+
+            <div id="genderGroup" class="field-group">
+              <span class="gender-label" id="genderLabel">Gender <span>(optional)</span></span>
+              <fieldset class="gender-options" aria-labelledby="genderLabel">
+                <label class="gender-option">
+                  <input type="radio" name="gender" value="female" />
+                  <span><i class="fa-solid fa-venus" aria-hidden="true"></i> Female</span>
+                </label>
+                <label class="gender-option">
+                  <input type="radio" name="gender" value="male" />
+                  <span><i class="fa-solid fa-mars" aria-hidden="true"></i> Male</span>
+                </label>
+                <label class="gender-option">
+                  <input type="radio" name="gender" value="other" />
+                  <span><i class="fa-solid fa-transgender" aria-hidden="true"></i> Another gender</span>
+                </label>
+              </fieldset>
             </div>
 
             <div class="field-group">
@@ -71,7 +108,6 @@
           <p class="switch-copy">Already have an account? <a class="text-button strong" href="login.html">Sign in</a></p>
           <div id="formMessage" class="form-message" role="status" aria-live="polite"></div>
         </div>
-        <footer>Protected by secure authentication <i class="fa-solid fa-shield-halved" aria-hidden="true"></i></footer>
       </section>
     </main>
 

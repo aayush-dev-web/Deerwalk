@@ -5,87 +5,61 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#173B70" />
     <title>Sign in | SajiloCare</title>
+    <link rel="icon" href="../logo2.png" type="image/png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/brands.min.css" />
-    <link rel="stylesheet" href="../css/styles.css?v=2" />
+    <link rel="stylesheet" href="../css/styles.css?v=15" />
   </head>
   <body class="login-page">
     <main class="auth-shell">
       <section class="visual-panel" aria-label="Product preview">
         <div class="visual-overlay"></div>
         <nav class="brand" aria-label="Brand">
-          <span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span>
-          <span>SajiloCare</span>
+          <img class="brand-logo" src="../logo1.png" alt="Sajilo Care" />
         </nav>
 
         <div class="visual-copy">
-          <span class="eyebrow"><span></span> CARE WITHOUT THE GUESSWORK</span>
-          <h1>Less waiting.<br /><em>Better care.</em></h1>
-          <p>Get a digital token, follow your place in the hospital queue, and know when your turn is getting close.</p>
+          <h1>Healthcare,<br />without the <em>long wait.</em></h1>
+          <p>Book your hospital queue and track your turn with ease.</p>
         </div>
-
-        <div class="floating-card card-one" aria-hidden="true">
-          <div class="card-icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></div>
-          <div><strong>Know your place</strong><span>Follow your queue token</span></div>
-        </div>
-
-        <div class="floating-card card-two" aria-hidden="true">
-          <div class="avatar-stack">
-            <span class="avatar avatar-a"></span>
-            <span class="avatar avatar-b"></span>
-            <span class="avatar avatar-c"></span>
-          </div>
-          <div><strong>Your turn, made clearer</strong><span>Updates as the queue moves</span></div>
-        </div>
-
-        <div class="page-count" aria-hidden="true"><span>01</span><div></div><span>03</span></div>
+        <img class="mobile-hero-art" src="../login%20page%20background.jpg" alt="" aria-hidden="true" />
       </section>
 
       <section class="form-panel">
         <div class="mobile-brand">
-          <span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span>
-          <span>SajiloCare</span>
+          <img class="brand-logo" src="../logo1.png" alt="Sajilo Care" />
         </div>
 
         <div class="auth-card">
           <header class="form-header">
-            <span class="status-dot"></span>
             <h2 id="formTitle">Welcome back</h2>
-            <p id="formSubtitle">Sign in to manage visits and queue tokens.</p>
+            <p id="formSubtitle">Log in to your Sajilo Care account</p>
           </header>
 
-          <div class="social-row">
-            <button class="social-button" type="button" data-provider="google">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.18c0-.74-.07-1.46-.19-2.18H12v4.13h5.24a4.48 4.48 0 0 1-1.94 2.94v2.53h3.14c1.84-1.69 2.91-4.18 2.91-7.42Z"/><path fill="#34A853" d="M12 21.7c2.63 0 4.84-.87 6.45-2.36l-3.14-2.53c-.87.59-1.99.93-3.31.93-2.54 0-4.69-1.72-5.46-4.02H3.29v2.61A9.72 9.72 0 0 0 12 21.7Z"/><path fill="#FBBC05" d="M6.54 13.72A5.84 5.84 0 0 1 6.24 12c0-.6.1-1.18.3-1.72V7.67H3.29A9.72 9.72 0 0 0 2.3 12c0 1.56.37 3.04 1.06 4.33l3.25-2.61Z"/><path fill="#EA4335" d="M12 6.26c1.43 0 2.71.49 3.72 1.46l2.79-2.79A9.34 9.34 0 0 0 12 2.3a9.72 9.72 0 0 0-8.71 5.37l3.25 2.61C7.31 7.98 9.46 6.26 12 6.26Z"/></svg>
-              <span>Google</span>
-            </button>
-            <button class="social-button" type="button" data-provider="facebook">
-              <i class="fa-brands fa-facebook-f facebook-icon" aria-hidden="true"></i>
-              <span>Facebook</span>
-            </button>
-            <button class="social-button" type="button" data-provider="github">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22c.57.1.78-.25.78-.55v-2.1c-3.18.69-3.85-1.36-3.85-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.24 3.33.95.1-.74.4-1.24.73-1.53-2.54-.29-5.21-1.27-5.21-5.64 0-1.25.44-2.26 1.17-3.06-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.13 1.17A10.85 10.85 0 0 1 12 6.28c.97 0 1.94.13 2.85.39 2.17-1.48 3.12-1.17 3.12-1.17.63 1.57.24 2.73.12 3.02.73.8 1.17 1.81 1.17 3.06 0 4.39-2.68 5.35-5.23 5.63.41.36.78 1.06.78 2.13v3.16c0 .3.21.66.79.55A11.3 11.3 0 0 0 12 .7Z"/></svg>
-              <span>GitHub</span>
-            </button>
-          </div>
-
-          <div class="divider"><span>or continue with email</span></div>
+          <fieldset id="loginRoleSwitch" class="login-role-switch role-patient" aria-label="Choose account type">
+            <label>
+              <input type="radio" name="loginAccountType" value="patient" checked />
+              <span><i class="fa-solid fa-user" aria-hidden="true"></i> Patient / User</span>
+            </label>
+            <label>
+              <input type="radio" name="loginAccountType" value="staff" />
+              <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Hospital Staff</span>
+            </label>
+          </fieldset>
 
           <form id="authForm" novalidate>
             <div class="field-group">
-              <label for="email">Email address</label>
               <div class="input-wrap">
-                <i class="fa-solid fa-envelope" aria-hidden="true"></i>
-                <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                <input id="email" name="email" type="text" autocomplete="username" placeholder="Phone number or email" aria-label="Phone number or email" required />
               </div>
-              <span class="field-error" id="emailError"></span>
+              <span class="field-error" id="emailError" aria-live="polite"></span>
             </div>
 
-            <div class="field-group">
+            <div id="passwordGroup" class="field-group">
               <div class="label-row">
                 <label for="password">Password</label>
                 <a id="forgotPassword" class="text-button" href="forgot-password.html">Forgot password?</a>
@@ -98,27 +72,28 @@
               <span class="field-error" id="passwordError"></span>
             </div>
 
-            <label class="check-row">
-              <input id="rememberMe" type="checkbox" />
-              <span class="custom-check"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-              <span>Keep me signed in</span>
-            </label>
-
             <button id="submitButton" class="submit-button" type="submit">
-              <span id="submitText">Sign in</span>
+              <span id="submitText">Log in</span>
               <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </form>
 
-          <p class="switch-copy"><span id="switchPrompt">Don't have an account?</span> <a id="switchMode" class="text-button strong" href="signup.html">Create account</a></p>
+          <div class="divider"><span>or</span></div>
+          <div class="login-alternatives">
+            <button class="social-button" type="button" data-provider="google">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.18c0-.74-.07-1.46-.19-2.18H12v4.13h5.24a4.48 4.48 0 0 1-1.94 2.94v2.53h3.14c1.84-1.69 2.91-4.18 2.91-7.42Z"/><path fill="#34A853" d="M12 21.7c2.63 0 4.84-.87 6.45-2.36l-3.14-2.53c-.87.59-1.99.93-3.31.93-2.54 0-4.69-1.72-5.46-4.02H3.29v2.61A9.72 9.72 0 0 0 12 21.7Z"/><path fill="#FBBC05" d="M6.54 13.72A5.84 5.84 0 0 1 6.24 12c0-.6.1-1.18.3-1.72V7.67H3.29A9.72 9.72 0 0 0 2.3 12c0 1.56.37 3.04 1.06 4.33l3.25-2.61Z"/><path fill="#EA4335" d="M12 6.26c1.43 0 2.71.49 3.72 1.46l2.79-2.79A9.34 9.34 0 0 0 12 2.3a9.72 9.72 0 0 0-8.71 5.37l3.25 2.61C7.31 7.98 9.46 6.26 12 6.26Z"/></svg>
+              <span>Continue with Google</span>
+            </button>
+          </div>
+
+          <p class="switch-copy"><span id="switchPrompt">New to Sajilo Care?</span> <a id="switchMode" class="text-button strong" href="signup.html">Create an account</a></p>
+          <p class="staff-notice"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Staff access requires hospital authorization.</p>
           <div id="formMessage" class="form-message" role="status" aria-live="polite"></div>
         </div>
-
-        <footer>Protected by secure authentication <i class="fa-solid fa-shield-halved" aria-hidden="true"></i></footer>
       </section>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <script src="../js/app.js"></script>
+    <script src="../js/app.js?v=2"></script>
   </body>
 </html>

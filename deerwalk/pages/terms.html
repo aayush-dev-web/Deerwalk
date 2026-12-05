@@ -3,26 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Terms & Conditions</title>
+    <meta name="theme-color" content="#173B70" />
+    <title>Terms &amp; Conditions | Sajilo Care</title>
+    <link rel="icon" href="../logo2.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="../css/styles.css?v=2" />
+    <link rel="stylesheet" href="../css/styles.css?v=10" />
     <style>
       body { background: var(--cream); }
       .terms-page { min-height: 100vh; }
       .terms-nav { height: 78px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(22px, 6vw, 76px); border-bottom: 1px solid var(--line); background: var(--warm-white); }
       .terms-nav .brand-link, .back-link { color: var(--ink); text-decoration: none; }
       .terms-nav .brand { margin: 0; }
-      .terms-nav .brand-mark { border: 0; color: white; background: var(--primary); }
+      .terms-nav .brand-mark { border: 0; background: transparent; }
+      .terms-nav .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
       .back-link { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
       .back-link .fa-solid { font-size: 14px; }
       .terms-content { width: min(760px, calc(100% - 36px)); margin: 52px auto 80px; }
       .terms-content h1 { margin: 0 0 8px; font-family: Manrope, sans-serif; font-size: clamp(36px, 6vw, 54px); letter-spacing: -.04em; }
       .updated { color: var(--muted); font-size: 12px; }
       .terms-card { margin-top: 28px; padding: clamp(24px, 5vw, 44px); border: 1px solid var(--line); border-radius: 18px; background: var(--warm-white); }
-      .terms-card h2 { margin: 28px 0 10px; font-family: Manrope, sans-serif; font-size: 18px; }
+      .terms-card h2 { margin: 28px 0 10px; font-family: Manrope, sans-serif; font-size: 18px; color: var(--primary-dark); }
       .terms-card h2:first-child { margin-top: 0; }
       .terms-card p, .terms-card li { color: var(--muted); font-size: 14px; line-height: 1.75; }
       .terms-card ul { padding-left: 20px; }
@@ -32,41 +35,99 @@
   <body>
     <main class="terms-page">
       <nav class="terms-nav">
-        <a class="brand brand-link" href="login.html" style="position:static"><span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span>SajiloCare</span></a>
+        <a class="brand brand-link" href="login.html" style="position:static"><span class="brand-mark"><img src="../logo2.png" alt="" /></span><span>Sajilo Care</span></a>
         <a class="back-link" href="signup.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span class="back-label">Back to sign up</span></a>
       </nav>
 
       <article class="terms-content">
         <h1>Terms &amp; Conditions</h1>
-        <span class="updated">Last updated: December 4, 2026</span>
+        <span class="updated">Last updated: December 5, 2026</span>
         <div class="terms-card">
-          <h2>1. Acceptance of terms</h2>
-          <p>By creating an account or using this website, you agree to these Terms &amp; Conditions and confirm that you are legally able to enter into this agreement.</p>
+          <p>Welcome to Sajilo Care! By creating an account and using our platform, you agree to the following terms and conditions.</p>
 
-          <h2>2. Account responsibility</h2>
-          <p>You are responsible for the accuracy of the information in your account and for keeping your password secure. Do not share account credentials or attempt to access another person's account.</p>
-
-          <h2>3. Acceptable use</h2>
+          <h2>1. Account Registration</h2>
           <ul>
-            <li>Do not misuse, disrupt, or attempt to compromise the service.</li>
-            <li>Do not upload unlawful, harmful, deceptive, or abusive content.</li>
-            <li>Do not use the service to violate the rights or privacy of others.</li>
+            <li>Users must provide accurate and valid information while creating an account.</li>
+            <li>Each user should maintain only one personal account.</li>
+            <li>Users are responsible for keeping their login credentials secure.</li>
           </ul>
 
-          <h2>4. Privacy</h2>
-          <p>Account information is used to provide and secure the service. Authentication is processed by Supabase. We may store profile and activity information necessary for app features.</p>
+          <h2>2. Personal Information</h2>
+          <ul>
+            <li>Users must provide correct details such as their name, phone number, and other required information.</li>
+            <li>Providing false or misleading information may result in account restrictions.</li>
+            <li>Users should update their information whenever necessary.</li>
+          </ul>
 
-          <h2>5. Data and availability</h2>
-          <p>The service is provided on an available basis. Features may be changed or removed during development. You should keep separate copies of important work.</p>
+          <h2>3. Queue Booking</h2>
+          <ul>
+            <li>Users can book hospital appointments or queue tokens through the platform.</li>
+            <li>A queue token does not guarantee immediate consultation.</li>
+            <li>Users must follow the assigned queue number and hospital instructions.</li>
+            <li>Duplicate or fake bookings may be cancelled.</li>
+          </ul>
 
-          <h2>6. Limitation of liability</h2>
-          <p>To the fullest extent allowed by law, the service is provided "as is" without warranties. The project owners are not responsible for indirect or incidental damages arising from use of the service.</p>
+          <h2>4. Appointment Cancellation</h2>
+          <ul>
+            <li>Users should cancel a booking promptly if they cannot attend, using the platform when cancellation is available or contacting the hospital.</li>
+          </ul>
 
-          <h2>7. Termination</h2>
-          <p>We may suspend or remove access for conduct that violates these terms or threatens the security or operation of the service.</p>
+          <h2>5. Queue Management</h2>
+          <ul>
+            <li>Users must respect their assigned queue numbers.</li>
+            <li>The hospital may adjust queue order due to emergencies or medical priorities.</li>
+            <li>Users should arrive at the hospital according to the instructions provided.</li>
+          </ul>
 
-          <h2>8. Contact</h2>
-          <p>For questions about these terms or how account data is handled, contact the project administrator through the organization that created this website.</p>
+          <h2>6. Medical Responsibility</h2>
+          <ul>
+            <li>Sajilo Care is a queue management platform, not a medical service provider.</li>
+            <li>The platform does not provide medical diagnosis or treatment.</li>
+            <li>Users should contact hospitals or healthcare professionals for medical advice.</li>
+            <li>Emergency cases should seek immediate medical attention rather than relying on online queue booking.</li>
+          </ul>
+
+          <h2>7. Data Privacy and Security</h2>
+          <ul>
+            <li>User information will be handled according to our Privacy Policy.</li>
+            <li>Personal information will not be publicly displayed without appropriate authorization.</li>
+            <li>Users should not share their account credentials with others.</li>
+          </ul>
+
+          <h2>8. User Responsibilities</h2>
+          <ul>
+            <li>Users must use the platform respectfully and lawfully.</li>
+            <li>Users must not create fake accounts or misuse the booking system.</li>
+            <li>Users must not attempt to disrupt the platform or access unauthorized information.</li>
+          </ul>
+
+          <h2>9. Account Suspension</h2>
+          <ul>
+            <li>Sajilo Care reserves the right to restrict accounts involved in fraudulent activities or misuse.</li>
+            <li>Users may request account deletion according to the platform's account deletion policy.</li>
+          </ul>
+
+          <h2>10. Service Availability</h2>
+          <ul>
+            <li>We aim to provide continuous access to the platform.</li>
+            <li>Temporary interruptions may occur due to maintenance, technical issues, or hospital-side problems.</li>
+            <li>Sajilo Care is not responsible for delays caused by hospital operations or circumstances beyond its reasonable control.</li>
+          </ul>
+
+          <h2>11. Changes to Terms</h2>
+          <ul>
+            <li>Sajilo Care may update these Terms &amp; Conditions when necessary.</li>
+            <li>Users will be informed of important changes.</li>
+          </ul>
+
+          <h2>12. User Agreement</h2>
+          <ul>
+            <li>By checking the agreement box during registration, users confirm that they have read and understood these Terms &amp; Conditions.</li>
+            <li>Users agree to follow the rules and responsibilities mentioned above.</li>
+          </ul>
+
+          <p><strong>Thank you for choosing Sajilo Care!</strong></p>
+          <p><strong>Queue Made Easy, Care Made Closer.</strong></p>
         </div>
       </article>
     </main>
