@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#173B70" />
+    <title>Queue dashboard | SajiloCare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="../css/styles.css?v=2" />
+    <style>
+      body { background: var(--cream); }
+      .queue-app { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+      .queue-sidebar { padding: 28px 20px; color: white; background: var(--primary-dark); }
+      .queue-brand { display: flex; align-items: center; gap: 10px; font-family: Manrope, sans-serif; font-size: 17px; font-weight: 800; }
+      .queue-brand .brand-mark { width: 36px; height: 36px; border: 0; color: var(--primary-dark); background: white; }
+      .sidebar-note { margin: 32px 0 0; color: rgba(255,255,255,.72); font-size: 13px; line-height: 1.65; }
+      .queue-main { min-width: 0; padding: 34px clamp(18px, 5vw, 64px) 60px; }
+      .topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+      .topline h1 { margin: 0; font-family: Manrope, sans-serif; font-size: clamp(22px, 3vw, 29px); }
+      .user-meta { margin-top: 5px; color: var(--muted); font-size: 13px; }
+      .logout, .secondary-button { min-height: 42px; padding: 0 15px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-weight: 600; }
+      .welcome { margin-top: 30px; padding: 27px clamp(20px, 4vw, 34px); border-radius: 18px; color: white; background: linear-gradient(120deg, var(--primary-dark), var(--primary)); }
+      .welcome h2 { margin: 0 0 7px; font-family: Manrope, sans-serif; font-size: 24px; }
+      .welcome p { margin: 0; color: rgba(255,255,255,.84); font-size: 14px; line-height: 1.6; }
+      .role-label { display: inline-flex; align-items: center; gap: 7px; margin-top: 17px; padding: 6px 10px; border-radius: 99px; color: white; background: rgba(255,255,255,.15); font-size: 11px; font-weight: 700; text-transform: capitalize; }
+      .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .75fr); gap: 18px; margin-top: 20px; align-items: start; }
+      .panel { padding: 22px; border: 1px solid var(--line); border-radius: 15px; background: white; }
+      .panel h2 { margin: 0 0 6px; font-family: Manrope, sans-serif; font-size: 18px; }
+      .panel-copy { margin: 0 0 19px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+      .field-label { display: block; margin: 14px 0 7px; font-size: 12px; font-weight: 700; }
+      .queue-select, .queue-input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; outline: none; color: var(--ink); background: var(--cream); }
+      .queue-select:focus, .queue-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(53,169,245,.16); }
+      .primary-button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; margin-top: 16px; padding: 0 17px; border: 0; border-radius: 9px; color: white; background: var(--primary-dark); font-weight: 700; }
+      .primary-button:disabled, .secondary-button:disabled { opacity: .6; cursor: wait; }
+      .queue-message { min-height: 18px; margin: 12px 0 0; font-size: 12px; line-height: 1.5; }
+      .queue-message.error { color: var(--danger); }
+      .queue-message.success { color: var(--success); }
+      .token-list { display: grid; gap: 10px; }
+      .token-item { display: flex; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--cream); }
+      .token-number { font-family: Manrope, sans-serif; font-size: 19px; font-weight: 800; }
+      .token-detail { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .token-state { height: fit-content; padding: 5px 8px; border-radius: 99px; color: var(--primary-dark); background: var(--highlight); font-size: 10px; font-weight: 700; text-transform: capitalize; white-space: nowrap; }
+      .token-state.called { color: #805c0a; background: #fff6d8; }
+      .token-state.completed, .token-state.skipped, .token-state.cancelled { color: #657067; background: #eef0ee; }
+      .token-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+      .token-actions button { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: white; font-size: 11px; font-weight: 700; }
+      .empty-state { padding: 18px; border: 1px dashed #c3d8e9; border-radius: 10px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+      .notice-panel { margin-top: 18px; border-left: 3px solid var(--primary); }
+      .notice-panel p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+      [hidden] { display: none !important; }
+      @media (max-width: 850px) { .queue-app { grid-template-columns: 1fr; } .queue-sidebar { display: none; } .content-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 520px) { .queue-main { padding: 22px 15px 40px; } .welcome { margin-top: 22px; padding: 22px 19px; } .panel { padding: 18px; } .topline { align-items: flex-start; } .logout { min-height: 38px; padding: 0 10px; font-size: 12px; } }
+    </style>
+  </head>
+  <body>
+    <main class="queue-app">
+      <aside class="queue-sidebar">
+        <div class="queue-brand"><span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span>SajiloCare</span></div>
+        <p class="sidebar-note">A clearer hospital visit starts with knowing where you are in line.</p>
+      </aside>
+      <section class="queue-main">
+        <header class="topline">
+          <div>
+            <h1>Queue dashboard</h1>
+            <div id="accountEmail" class="user-meta"></div>
+          </div>
+          <button id="logout" class="logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sign out</button>
+        </header>
+        <section class="welcome">
+          <h2 id="welcomeName">Loading your dashboard…</h2>
+          <p id="welcomeCopy">Your queue information will appear here.</p>
+          <span id="roleLabel" class="role-label" hidden></span>
+        </section>
+
+        <section id="patientArea" class="content-grid" hidden>
+          <form id="requestTokenForm" class="panel">
+            <h2>Get a queue token</h2>
+            <p class="panel-copy">Choose a hospital and service. Your token and estimated wait will appear here.</p>
+            <label class="field-label" for="patientHospital">Hospital</label>
+            <select id="patientHospital" class="queue-select" required></select>
+            <label class="field-label" for="patientDepartment">Service</label>
+            <select id="patientDepartment" class="queue-select" required disabled></select>
+            <button id="requestTokenButton" class="primary-button" type="submit"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Request token</button>
+            <p id="patientMessage" class="queue-message" role="status" aria-live="polite"></p>
+          </form>
+          <section class="panel">
+            <h2>Your tokens today</h2>
+            <p class="panel-copy">Queue status refreshes automatically while this page is open.</p>
+            <div id="patientTokens" class="token-list"><div class="empty-state">Loading your tokens…</div></div>
+          </section>
+        </section>
+
+        <section id="staffArea" class="content-grid" hidden>
+          <section class="panel">
+            <h2>Today's queue</h2>
+            <p class="panel-copy">Select a service to manage its waiting room. Queue changes refresh automatically.</p>
+            <label class="field-label" for="staffService">Hospital service</label>
+            <select id="staffService" class="queue-select"></select>
+            <div id="staffQueue" class="token-list" style="margin-top:16px"><div class="empty-state">Loading queue…</div></div>
+            <p id="staffMessage" class="queue-message" role="status" aria-live="polite"></p>
+          </section>
+          <form id="walkInForm" class="panel">
+            <h2>Register a walk-in</h2>
+            <p class="panel-copy">Add a patient arriving at the hospital. Staff-only access is checked by Supabase.</p>
+            <label class="field-label" for="walkInName">Patient name</label>
+            <input id="walkInName" class="queue-input" name="name" autocomplete="name" required minlength="2" maxlength="120" />
+            <label class="field-label" for="walkInPhone">Phone (optional)</label>
+            <input id="walkInPhone" class="queue-input" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+            <button id="walkInButton" class="primary-button" type="submit"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add to queue</button>
+            <p id="walkInMessage" class="queue-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section id="adminArea" class="panel notice-panel" hidden>
+          <h2>Administrator access</h2>
+          <p>You can manage queues for your assigned hospital. Hospital and service setup, and granting staff access, are restricted to trusted administrators in Supabase. See the setup steps in the project documentation; public account registration never grants staff or admin privileges.</p>
+        </section>
+        <section id="setupNotice" class="panel notice-panel" hidden>
+          <h2>Hospital services are not configured yet</h2>
+          <p>An administrator needs to add an active hospital and at least one service in Supabase before patients can request tokens. See the SajiloCare setup section in the project documentation.</p>
+        </section>
+        <p id="globalMessage" class="queue-message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="../js/dashboard.js"></script>
+  </body>
+</html>

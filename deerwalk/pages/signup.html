@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#173B70" />
+    <title>Create patient account | SajiloCare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="../css/styles.css?v=2" />
+  </head>
+  <body>
+    <main class="auth-shell">
+      <section class="visual-panel" aria-label="Product preview">
+        <div class="visual-overlay"></div>
+        <a class="brand brand-link" href="login.html"><span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span>SajiloCare</span></a>
+        <div class="visual-copy">
+          <span class="eyebrow"><span></span> A SIMPLER WAY TO WAIT</span>
+          <h1>Your visit,<br /><em>in view.</em></h1>
+          <p>Create a patient account to request a queue token and follow your turn from your phone.</p>
+        </div>
+      </section>
+
+      <section class="form-panel signup-panel">
+        <a class="mobile-brand brand-link" href="login.html"><span class="brand-mark"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span>SajiloCare</span></a>
+        <div class="auth-card">
+          <header class="form-header">
+            <span class="status-dot"></span>
+            <h2>Create account</h2>
+            <p>Create your patient account to join a queue online.</p>
+          </header>
+
+          <form id="signupForm" novalidate>
+            <div class="field-group">
+              <label for="fullName">Full name</label>
+              <div class="input-wrap"><i class="fa-solid fa-user" aria-hidden="true"></i><input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Your full name" required /></div>
+              <span class="field-error" id="nameError"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="email">Email address</label>
+              <div class="input-wrap"><i class="fa-solid fa-envelope" aria-hidden="true"></i><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></div>
+              <span class="field-error" id="emailError"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="password">Password</label>
+              <div class="input-wrap"><i class="fa-solid fa-lock" aria-hidden="true"></i><input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create a strong password" required /><button id="togglePassword" class="password-toggle" type="button" aria-label="Show password"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i></button></div>
+              <span class="field-error" id="passwordError"></span>
+            </div>
+            <div class="password-strength" role="meter" aria-label="Password strength" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="field-group">
+              <label for="confirmPassword">Confirm password</label>
+              <div class="input-wrap"><i class="fa-solid fa-lock" aria-hidden="true"></i><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Repeat password" required /></div>
+              <span class="field-error" id="confirmError"></span>
+            </div>
+
+            <label class="check-row terms-row">
+              <input id="termsAccepted" type="checkbox" />
+              <span class="custom-check"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+              <span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a> and Privacy Policy.</span>
+            </label>
+
+            <button id="submitButton" class="submit-button" type="submit"><span id="submitText">Create account</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </form>
+
+          <p class="switch-copy">Already have an account? <a class="text-button strong" href="login.html">Sign in</a></p>
+          <div id="formMessage" class="form-message" role="status" aria-live="polite"></div>
+        </div>
+        <footer>Protected by secure authentication <i class="fa-solid fa-shield-halved" aria-hidden="true"></i></footer>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="../js/signup.js"></script>
+  </body>
+</html>
