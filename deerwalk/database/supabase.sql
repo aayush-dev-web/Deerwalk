@@ -573,6 +573,13 @@ where lower(u.email) = 'diwashgiri64@gmail.com'
 on conflict (hospital_id, user_id)
 do update set member_role = excluded.member_role;
 
+update public.staff_access_requests sar
+set status = 'approved',
+    reviewed_at = coalesce(sar.reviewed_at, now())
+from auth.users u
+where sar.user_id = u.id
+  and lower(u.email) = 'diwashgiri64@gmail.com';
+
 create or replace function public.request_queue_token(p_department_id uuid)
 returns public.queue_tokens
 language plpgsql
